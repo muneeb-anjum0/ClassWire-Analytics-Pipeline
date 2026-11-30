@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+airflow/logs/
+airflow/plugins/
+data/generated/
