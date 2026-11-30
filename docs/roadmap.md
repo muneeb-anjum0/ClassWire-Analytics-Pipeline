@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The repository has a Phase 1 local foundation. Later phases remain planned.
+The Phase 1 local foundation is complete. Later phases remain planned.
 
 ## Phase 0: design and structure
 
@@ -12,7 +12,7 @@ The repository has a Phase 1 local foundation. Later phases remain planned.
 
 - Choose compatible pinned Python and PostgreSQL versions; document prerequisites, configuration, and resource expectations. Pin dbt-postgres and the orchestration stack when they are introduced.
 - Add a minimal PostgreSQL service, example environment file, schema migrations, and a way to run without Airflow.
-- Verify a clean checkout can create its database and run basic checks with no real credentials.
+- Verify a clean checkout can create its database and run basic checks with no real credentials. Compose startup, connection, migrations, repeat migrations, and database tests passed against an isolated PostgreSQL instance.
 
 ## Phase 2: generator and ingestion
 
