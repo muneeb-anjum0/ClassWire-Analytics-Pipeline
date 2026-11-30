@@ -3,6 +3,9 @@
 !.env.example
 .venv/
 __pycache__/
+*.egg-info/
+build/
+dist/
 *.py[cod]
 .pytest_cache/
 .coverage

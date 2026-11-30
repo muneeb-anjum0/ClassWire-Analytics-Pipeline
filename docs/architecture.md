@@ -16,7 +16,7 @@ The pipeline is batch-oriented: each input bulletin is a versioned snapshot for 
 6. Streamlit reads reporting models; it does not alter raw data or trigger ingestion.
 7. Airflow orchestrates a pre-existing command-line workflow. The same tasks must remain runnable without Airflow.
 
-The initial implementation will use Docker Compose for local services, with pinned compatible versions and a documented minimal mode that excludes Airflow and the dashboard. Exact versions, ports, commands, and resource limits will be chosen and tested when those services are implemented. GitHub Actions will execute automated checks without depending on production credentials.
+The local foundation uses Docker Compose for PostgreSQL 17.12 with a localhost-only port, a persistent named volume, and bounded CPU/memory. The Python CLI provides connectivity checks and checksum-protected SQL migrations. Airflow and the dashboard remain separate future additions; their versions and limits will be chosen when implemented. GitHub Actions is planned, not yet configured.
 
 ## Target storage layers
 
@@ -27,7 +27,7 @@ The initial implementation will use Docker Compose for local services, with pinn
 | `intermediate` | Chosen bulletin versions and current valid class records | Derived and rebuildable |
 | `marts` | Aggregations and dashboard-ready tables | Derived and rebuildable |
 
-Schemas are logical targets. Materialization choices, indexes, and physical database roles will be specified during implementation rather than implied as already present.
+The four schemas are created by the first migration. Apart from migration metadata in `raw.schema_migrations`, data models are logical targets. Materialization choices, indexes, and physical database roles will be specified in later phases.
 
 ## Operating principles
 
