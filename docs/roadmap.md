@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The repository is currently at **Phase 0**. The following are planned, not completed.
+The repository has a Phase 1 local foundation. Later phases remain planned.
 
 ## Phase 0: design and structure
 
@@ -10,7 +10,7 @@ The repository is currently at **Phase 0**. The following are planned, not compl
 
 ## Phase 1: reproducible local foundation
 
-- Choose compatible pinned Python, PostgreSQL, dbt-postgres, and Compose versions; document prerequisites, configuration, and resource expectations.
+- Choose compatible pinned Python and PostgreSQL versions; document prerequisites, configuration, and resource expectations. Pin dbt-postgres and the orchestration stack when they are introduced.
 - Add a minimal PostgreSQL service, example environment file, schema migrations, and a way to run without Airflow.
 - Verify a clean checkout can create its database and run basic checks with no real credentials.
 

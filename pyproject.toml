@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=75,<82"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "classwire-analytics-pipeline"
+version = "0.1.0"
+description = "Synthetic timetable analytics foundation"
+requires-python = ">=3.12,<3.15"
+dependencies = ["psycopg[binary]==3.3.9"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.1.1"]
+
+[project.scripts]
+classwire-db = "classwire_analytics.db:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+classwire_analytics = ["migrations/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: requires a dedicated PostgreSQL database"]
