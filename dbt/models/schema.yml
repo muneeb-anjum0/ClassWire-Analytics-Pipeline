@@ -1,0 +1,41 @@
+version: 2
+models:
+  - name: stg_timetable_rows
+    columns:
+      - name: bulletin_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: source('raw', 'bulletins')
+                field: bulletin_id
+      - name: row_id
+        data_tests: [not_null]
+  - name: stg_bulletin_quality
+    columns:
+      - name: bulletin_id
+        data_tests: [not_null, unique]
+  - name: int_current_bulletins
+    columns:
+      - name: bulletin_id
+        data_tests: [not_null, unique]
+  - name: fct_class_occurrences
+    columns:
+      - name: bulletin_id
+        data_tests: [not_null]
+      - name: row_id
+        data_tests: [not_null]
+      - name: course_code_normalized
+        data_tests: [not_null]
+      - name: section_code_normalized
+        data_tests: [not_null]
+      - name: faculty_id
+        data_tests: [not_null]
+      - name: room_id
+        data_tests: [not_null]
+      - name: delivery_mode
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['in_person', 'online']

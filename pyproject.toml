@@ -6,16 +6,18 @@ build-backend = "setuptools.build_meta"
 name = "classwire-analytics-pipeline"
 version = "0.1.0"
 description = "Synthetic timetable analytics foundation"
-requires-python = ">=3.12,<3.15"
+requires-python = ">=3.12,<3.14"
 dependencies = ["psycopg[binary]==3.3.9"]
 
 [project.optional-dependencies]
 dev = ["pytest==9.1.1"]
+analytics = ["dbt-core==1.11.17", "dbt-postgres==1.11.0"]
 
 [project.scripts]
 classwire-db = "classwire_analytics.db:main"
 classwire-generate = "classwire_analytics.generator:main"
 classwire-ingest = "classwire_analytics.ingestion:main"
+classwire-transform = "classwire_analytics.transform:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

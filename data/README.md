@@ -23,7 +23,7 @@ Each run creates `batch.json` and a separate `manifest.json`. Existing output di
 | `parse_error` | The first row has a malformed source payload |
 | `empty` | A valid replacement bulletin has no records |
 
-The manifest records intended defects for tests; actual checks will be implemented in later phases. Because `empty` is last by default, it is the highest eligible revision on the first day under the planned selection contract. Generate a clean-only batch or select scenarios explicitly when that is not desired.
+The manifest records intended defects for tests; the transformation layer independently parses and checks the payloads. Because `empty` is last by default, it is the highest eligible revision on the first day. Generate a clean-only batch or select scenarios explicitly when that is not desired.
 
 ## Source payloads
 
@@ -33,4 +33,4 @@ All envelopes are JSON. Normal rows have eight values in this fixed order: `cour
 - `html_table`: `payload.html` is one HTML `<tr>` with eight escaped `<td>` cells in that order.
 - `plain_text`: `payload.text` is one tab-separated line of eight values in that order. The generator does not put tabs or newlines inside field values.
 
-Normal days cycle through these formats. The default defect scenarios apply to the first day, which is `json_table`; the parse-error fixture uses a string instead of the required `cells` object. No production parser or ingestion code is implemented here.
+Normal days cycle through these formats. The default defect scenarios apply to the first day, which is `json_table`; the parse-error fixture uses a string instead of the required `cells` object. Parsing covers these synthetic representations, not production emails.

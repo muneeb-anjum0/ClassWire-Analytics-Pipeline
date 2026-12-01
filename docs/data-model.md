@@ -1,6 +1,6 @@
 # Data model and analytical definitions
 
-This document describes the input and target analytics model. Raw batch, bulletin, row, and run tables exist; the cleaned and reporting models are planned.
+This document describes the input and analytics model. Raw, staging, intermediate, and reporting layers are implemented for synthetic data.
 
 ## Domain and grain
 
@@ -49,7 +49,7 @@ The selected snapshot is the eligible bulletin with the highest revision for `(s
 
 The staging layer exposes valid parsed rows and rejected rows for all bulletins, including ineligible ones. The intermediate current schedule comes only from selected eligible bulletins. Each quality issue includes `batch_id`, `bulletin_id` and, for row-level issues, `row_id`; it also has a stable issue code and a non-sensitive explanation. One row may have multiple issues.
 
-## Proposed marts
+## Marts
 
 | Model | Grain and definition |
 | --- | --- |
@@ -59,7 +59,10 @@ The staging layer exposes valid parsed rows and rejected rows for all bulletins,
 | `mart_faculty_conflicts` | One row per unique unordered pair of current class occurrences for the same source, faculty, and date whose intervals overlap strictly. Adjacent classes are not conflicts. Include overlap minutes. |
 | `mart_quality_issues` | One row per issue, retaining source format, batch, bulletin and optional row lineage. |
 | `mart_quality_summary` | One row per batch, source format, and issue code; count issues and distinct affected rows. Bulletin-level issues have no row and are counted separately. |
+| `mart_pipeline_status` | One status row with the latest transformation and ingestion attempts, last successful transformation, and freshness based on committed batch count. |
 
 Campus hours must be a documented configuration with a sensible default of 08:00–21:30 local time. Occupancy is clipped to that window; classes outside it remain in the fact table. Multiple `source_id` values are separate reporting scopes: no implicit deduplication or conflict detection across sources.
+
+The room overlap count covers the full scheduled intervals, including portions outside campus hours. Quality issues retain each batch association when a bulletin is reused. The status view detects new batches loaded through ingestion; direct changes to raw tables are outside its freshness contract.
 
 [Back to README](../README.md)
