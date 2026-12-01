@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The Phase 1 local foundation is complete. Later phases remain planned.
+The local foundation and synthetic data generator are complete. Later phases remain planned.
 
 ## Phase 0: design and structure
 
@@ -14,27 +14,33 @@ The Phase 1 local foundation is complete. Later phases remain planned.
 - Add a minimal PostgreSQL service, example environment file, schema migrations, and a way to run without Airflow.
 - Verify a clean checkout can create its database and run basic checks with no real credentials. Compose startup, connection, migrations, repeat migrations, and database tests passed against an isolated PostgreSQL instance.
 
-## Phase 2: generator and ingestion
+## Phase 2: synthetic data generator
 
-- Specify each synthetic source payload format and deterministic generation configuration.
-- Implement generation, envelope validation, transactional loading, content hashes, and run metadata.
-- Verify deterministic output, duplicate replay, conflicting identities, and rollback on failure.
+- Define source payload formats and deterministic generation configuration.
+- Generate fictional bulletins, revisions, quality defects, and separate test metadata.
+- Verify reproducibility, IDs, source formats, scenario contents, configuration validation, and safe output handling.
 
-## Phase 3: transformations and quality
+## Phase 3: ingestion
+
+- Implement envelope validation, transactional loading, content hashes, and run metadata.
+- Verify duplicate replay, conflicting identities, and rollback on failure.
+
+## Phase 4: transformations and quality
 
 - Implement dbt source declarations, staging validation, quality issue models, snapshot selection, and marts.
 - Test valid, invalid, duplicate, revised, and empty bulletins; test time overlaps and room utilization.
 - Verify rebuilding from raw produces equivalent outputs and failed tests return a nonzero status.
 
-## Phase 4: orchestration and dashboard
+## Phase 5: dashboard
+
+- Add a Streamlit dashboard with fictional data labels, analytics, quality details, and last-run/freshness status.
+
+## Phase 6: orchestration and portfolio polish
 
 - Add an optional local Airflow profile with a DAG that calls the standalone workflow and safely retries tasks.
-- Add a Streamlit dashboard with fictional data labels, analytics, quality details, and last-run/freshness status.
 - Demonstrate a successful run, an injected failure, and recovery.
 
-## Phase 5: portfolio polish
-
-- Add CI, architecture and lineage diagrams, setup commands, representative screenshots, data dictionary, and a short technical walkthrough.
+- Add CI, architecture and lineage diagrams, representative screenshots, a data dictionary, and a short technical walkthrough.
 - Document tradeoffs, privacy boundaries, known limitations, and the distinction between synthetic local workloads and production-scale cloud experience.
 - Link this companion repository from ClassWire only when ready; no change to the live application is required.
 

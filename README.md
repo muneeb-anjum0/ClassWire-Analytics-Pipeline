@@ -1,8 +1,8 @@
 # ClassWire Analytics Pipeline
 
-A data engineering project built around fictional university timetable data. It explores batch ingestion, data quality, SQL modelling, and reporting using the ClassWire domain.
+A data engineering project built around fictional university timetables. I’m using it to explore batch ingestion, data quality, SQL modelling, and reporting in the ClassWire domain.
 
-The local PostgreSQL foundation is in place. Data generation, ingestion, transformations, orchestration, and the dashboard are under development. The project is independent of the [ClassWire application](https://github.com/muneeb-anjum0/ClassWire-SZABIST-ISB) and does not use real Gmail or student data.
+The local PostgreSQL foundation and synthetic data generator are in place. Ingestion, transformations, orchestration, and the dashboard are under development. The project is independent of the [ClassWire application](https://github.com/muneeb-anjum0/ClassWire-SZABIST-ISB) and does not use real Gmail or student data.
 
 ## Architecture
 
@@ -14,7 +14,7 @@ The planned pipeline loads synthetic bulletins into PostgreSQL, validates and mo
 
 ## Documentation
 
-- [Local setup](docs/setup.md)
+- [Synthetic data generator](data/README.md)
 - [Data model](docs/data-model.md)
 - [Pipeline contracts](docs/pipeline-contracts.md)
 - [Roadmap](docs/roadmap.md)
