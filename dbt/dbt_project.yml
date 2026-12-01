@@ -1,0 +1,21 @@
+name: classwire_analytics
+version: '1.0.0'
+config-version: 2
+profile: classwire_analytics
+model-paths: [models]
+test-paths: [tests]
+macro-paths: [macros]
+target-path: target
+clean-targets: [target, dbt_packages]
+vars:
+  campus_open: '08:00'
+  campus_close: '21:30'
+models:
+  classwire_analytics:
+    +materialized: table
+    staging:
+      +schema: staging
+    intermediate:
+      +schema: intermediate
+    marts:
+      +schema: marts

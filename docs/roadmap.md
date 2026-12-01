@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The local foundation, synthetic data generator, and raw ingestion layer are complete. Later phases remain planned.
+The local foundation, synthetic data generator, raw ingestion layer, and transformation layer are complete. Later phases remain planned.
 
 ## Phase 0: design and structure
 
@@ -26,6 +26,8 @@ The local foundation, synthetic data generator, and raw ingestion layer are comp
 - Verify duplicate replay, conflicting identities, and rollback on failure.
 
 ## Phase 4: transformations and quality
+
+Complete: dbt models, recorded builds, data-quality checks, and PostgreSQL integration tests are in place.
 
 - Implement dbt source declarations, staging validation, quality issue models, snapshot selection, and marts.
 - Test valid, invalid, duplicate, revised, and empty bulletins; test time overlaps and room utilization.

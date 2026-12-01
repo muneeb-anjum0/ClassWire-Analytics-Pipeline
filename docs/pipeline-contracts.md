@@ -1,6 +1,6 @@
 # Pipeline contracts
 
-The generator and ingestion contracts are implemented. The remaining sections describe later pipeline stages.
+Generation, ingestion, transformation, and quality checks are implemented. Orchestration and reporting remain planned.
 
 ## 1. Generate
 
@@ -26,7 +26,7 @@ The loader records each database-backed attempt in `raw.ingestion_runs`. Success
 - Normalize raw rows without destroying source values. Each row must be accounted for as valid or rejected and retain its lineage. Distinguish parsing, missing-field, invalid-time, invalid-enum, and duplicate-key issues.
 - All row issues in a bulletin are visible; any such issue makes that bulletin ineligible to replace the previous valid snapshot. An empty valid bulletin is eligible and represents an empty day.
 - Select the highest eligible revision independently for each source and teaching date. When none exists, report missing current data rather than treating a broken bulletin as an empty schedule.
-- All stages must be reproducible from committed raw data. A failed model or test stops publication of a successful run; the dashboard must surface stale or failed status instead of implying freshness.
+- All stages are reproducible from committed raw data. A failed model or test records a failed run. Because dbt commits models separately, a failure can leave partially updated tables; consumers must check `mart_pipeline_status` and must not assume the prior tables remain intact. Direct dbt invocation bypasses this run tracking.
 
 ## 4. Transform and test
 
@@ -34,6 +34,7 @@ The loader records each database-backed attempt in `raw.ingestion_runs`. Success
 - Tests cover unique raw keys, required fields, interval validity, duplicate class keys, referential integrity, snapshot selection, empty days, invalid revisions, and deterministic derived metrics.
 - Validate room occupancy using interval unions and faculty conflicts using unique unordered overlapping pairs. Include tests for nested, simultaneous, and adjacent intervals.
 - A data test failure must produce a nonzero command status and a visible failed run. Preserve diagnostic results where practical.
+- The recorded transformation holds the same advisory lock as ingestion, preventing loader commits during a build. Its status view detects later batches by comparing their count with the count at build time. It cannot detect manual modifications to raw tables.
 
 ## 5. Orchestrate and report
 

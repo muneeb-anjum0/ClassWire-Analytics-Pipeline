@@ -1,0 +1,11 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: batches
+      - name: bulletins
+      - name: bulletin_rows
+      - name: batch_bulletins
+      - name: ingestion_runs
+      - name: transformation_runs
