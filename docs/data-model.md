@@ -25,7 +25,7 @@ Each generated JSON batch contains these fields:
 
 Each bulletin has `bulletin_id` (stable string), `source_id` (stable string), `teaching_date` (ISO date), `revision` (positive integer), `published_at` (ISO timestamp with timezone), `source_format` (one of `json_table`, `html_table`, `plain_text`), and `records` (ordered array). Each record has a stable `row_id` unique within its bulletin and a `payload` object. The payload carries source-shaped values; it may be intentionally malformed. The envelope format is JSON for all source formats: `source_format` identifies the representation simulated in the payload, not a promise to scrape real emails.
 
-The generator's format-specific payload schemas and parsing rules will be documented before implementation. All formats must ultimately yield the canonical fields below or an explicit rejection. Synthetic fixtures may include parser failures; they must be produced by actual parsing/validation rules, not invented dashboard counts.
+The generator's [format-specific payload schemas](../data/README.md#source-payloads) define the synthetic rows. All formats must ultimately yield the canonical fields below or an explicit rejection. Synthetic fixtures include malformed payloads; parser outcomes must be produced by actual parsing/validation rules, not invented dashboard counts.
 
 ## Canonical class fields
 

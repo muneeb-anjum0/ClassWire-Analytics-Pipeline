@@ -1,6 +1,6 @@
 # Pipeline contracts
 
-These contracts define the behaviour to implement and test. They do not describe functionality already running.
+The generator contract is implemented. The remaining sections define behaviour for later pipeline stages.
 
 ## 1. Generate
 
