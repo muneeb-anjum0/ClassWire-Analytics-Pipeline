@@ -1,6 +1,6 @@
 # Pipeline contracts
 
-The generator contract is implemented. The remaining sections define behaviour for later pipeline stages.
+The generator and ingestion contracts are implemented. The remaining sections describe later pipeline stages.
 
 ## 1. Generate
 
@@ -16,6 +16,10 @@ The generator contract is implemented. The remaining sections define behaviour f
 - Preserve the original payload and lineage. Load transactionally: no partially committed batch may be marked successful.
 - Idempotency: use stable batch and bulletin IDs and a canonical content hash. Replaying the same ID and identical content is a no-op; the same ID with different content fails explicitly. A new batch may repeat an identical previously loaded bulletin without duplicating it; conflicting bulletin IDs fail the batch. Two distinct IDs claiming the same `(source_id, teaching_date, revision)` also conflict.
 - Store both source `published_at` and ingestion time. Neither is interchangeable with teaching date.
+
+The loader records each database-backed attempt in `raw.ingestion_runs`. Successful attempts include the batch ID and counts of new and reused bulletins and new rows. A replay creates a new successful run but adds no raw data. Invalid envelopes and conflicts are marked failed with an error code; if a batch ID passed validation, it is attached to the run. A process interruption or lost database connection can leave an attempt marked `running`. Unreadable or invalid JSON fails before a database connection and therefore has no run record.
+
+`raw.batches` and `raw.bulletins` retain their original JSON envelopes. `raw.bulletin_rows` stores the original payload objects and row order; `raw.batch_bulletins` connects every batch to its bulletins, including bulletins reused from another batch. The loader validates the row envelope, not the source-shaped content inside the payload. Consequently, intentionally broken course values and malformed source representations are retained for later quality checks.
 
 ## 3. Parse, validate, and select
 

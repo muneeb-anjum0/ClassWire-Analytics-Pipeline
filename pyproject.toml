@@ -15,6 +15,7 @@ dev = ["pytest==9.1.1"]
 [project.scripts]
 classwire-db = "classwire_analytics.db:main"
 classwire-generate = "classwire_analytics.generator:main"
+classwire-ingest = "classwire_analytics.ingestion:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

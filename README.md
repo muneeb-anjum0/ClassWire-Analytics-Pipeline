@@ -2,7 +2,7 @@
 
 A data engineering project built around fictional university timetables. I’m using it to explore batch ingestion, data quality, SQL modelling, and reporting in the ClassWire domain.
 
-The local PostgreSQL foundation and synthetic data generator are in place. Ingestion, transformations, orchestration, and the dashboard are under development. The project is independent of the [ClassWire application](https://github.com/muneeb-anjum0/ClassWire-SZABIST-ISB) and does not use real Gmail or student data.
+The PostgreSQL foundation, synthetic data generator, and raw ingestion layer are in place. Transformations, orchestration, and the dashboard are under development. The project is independent of the [ClassWire application](https://github.com/muneeb-anjum0/ClassWire-SZABIST-ISB) and does not use real Gmail or student data.
 
 ## Architecture
 

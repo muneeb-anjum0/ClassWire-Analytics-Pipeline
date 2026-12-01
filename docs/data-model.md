@@ -1,6 +1,6 @@
 # Data model and analytical definitions
 
-This document describes the intended model. Fields and tables are contracts for the first implementation, not existing database objects.
+This document describes the input and target analytics model. Raw batch, bulletin, row, and run tables exist; the cleaned and reporting models are planned.
 
 ## Domain and grain
 
