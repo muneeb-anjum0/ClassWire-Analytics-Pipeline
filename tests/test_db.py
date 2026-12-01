@@ -20,7 +20,7 @@ def test_connection_configuration_uses_explicit_settings(monkeypatch):
 
 def test_packaged_migration_is_ordered_and_has_checksum():
     items = migrations()
-    assert [name for name, _, _ in items] == ["001_create_schemas.sql"]
+    assert [name for name, _, _ in items] == ["001_create_schemas.sql", "002_ingestion.sql"]
     assert len(items[0][2]) == 64
     assert "CREATE SCHEMA IF NOT EXISTS staging" in items[0][1]
 

@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The local foundation and synthetic data generator are complete. Later phases remain planned.
+The local foundation, synthetic data generator, and raw ingestion layer are complete. Later phases remain planned.
 
 ## Phase 0: design and structure
 

@@ -9,14 +9,14 @@ The pipeline is batch-oriented. Each bulletin is a versioned snapshot for one te
 ## Components
 
 1. The deterministic Python generator produces fictional JSON files and a separate manifest, including controlled defects and revisions. See [synthetic data](../data/README.md).
-2. Python ingestion validates batch and bulletin envelopes, stores accepted raw records unchanged, and records ingestion outcomes in PostgreSQL.
+2. Python ingestion validates batch and bulletin envelopes, stores raw records unchanged, and records ingestion outcomes in PostgreSQL.
 3. dbt staging models normalize source fields and classify individual records as valid or invalid. Invalid records remain traceable and appear in quality outputs.
 4. dbt intermediate models select the latest valid bulletin per source and teaching date and resolve its active classes.
 5. dbt marts provide schedule, room-use, faculty-overlap, and quality metrics.
 6. Streamlit reads reporting models; it does not alter raw data or trigger ingestion.
 7. Airflow orchestrates a pre-existing command-line workflow. The same tasks must remain runnable without Airflow.
 
-The local foundation uses Docker Compose for PostgreSQL 17.12 with a localhost-only port, a persistent named volume, and bounded CPU/memory. The Python CLI provides connectivity checks, checksum-protected SQL migrations, and offline synthetic data generation. Ingestion, dbt transformations, Airflow, and the dashboard remain future additions; their versions and limits will be chosen when implemented. GitHub Actions is planned, not yet configured.
+The local foundation uses Docker Compose for PostgreSQL 17.12 with a localhost-only port, a persistent named volume, and bounded CPU/memory. The Python CLI provides connectivity checks, checksum-protected SQL migrations, offline synthetic data generation, and raw ingestion. dbt transformations, Airflow, and the dashboard remain future additions; their versions and limits will be chosen when implemented. GitHub Actions is planned, not yet configured.
 
 ## Target storage layers
 
@@ -27,7 +27,7 @@ The local foundation uses Docker Compose for PostgreSQL 17.12 with a localhost-o
 | `intermediate` | Chosen bulletin versions and current valid class records | Derived and rebuildable |
 | `marts` | Aggregations and dashboard-ready tables | Derived and rebuildable |
 
-The four schemas are created by the first migration. Apart from migration metadata in `raw.schema_migrations`, data models are logical targets. Materialization choices, indexes, and physical database roles will be specified in later phases.
+The four schemas are created by the first migration. The raw ingestion tables are implemented; staging, intermediate, and mart models remain targets. Materialization choices, additional indexes, and physical database roles will be specified in later phases.
 
 ## Operating principles
 
