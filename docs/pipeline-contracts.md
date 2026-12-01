@@ -1,6 +1,6 @@
 # Pipeline contracts
 
-Generation, ingestion, transformation, and quality checks are implemented. Orchestration and reporting remain planned.
+Generation, ingestion, transformation, quality checks, and dashboard reporting are implemented. Orchestration remains planned.
 
 ## 1. Generate
 

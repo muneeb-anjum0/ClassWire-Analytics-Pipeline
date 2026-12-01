@@ -200,3 +200,25 @@ def test_ingestion_waits_for_transform_lock(database, monkeypatch):
             release.set()
         assert building.result(timeout=5)[1] == 0
         assert loading.result(timeout=5)["new_bulletins"] == 1
+
+
+def test_dashboard_reads_only_fresh_unlocked_data(database):
+    from classwire_analytics.dashboard_data import load_snapshot
+
+    source = "dashboard-" + str(uuid.uuid4())
+    bulletin = make_bulletin(source, "2026-02-01", 1, [class_row("SYN 201", "08:00", "09:00")])
+    ingest(database, make_batch([bulletin]))
+    assert transform(database, PROJECT, DBT)[1] == 0
+    result = load_snapshot()
+    assert result["status"]["data_status"] == "fresh"
+    assert any(row["source_id"] == source for row in result["tables"]["classes"])
+    with database.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_lock(%s)", (637829042,))
+        try:
+            assert load_snapshot()["status"]["data_status"] == "busy"
+        finally:
+            cursor.execute("SELECT pg_advisory_unlock(%s)", (637829042,))
+    ingest(database, make_batch([]))
+    result = load_snapshot()
+    assert result["status"]["data_status"] == "stale"
+    assert result["tables"] == {}

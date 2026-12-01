@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The local foundation, synthetic data generator, raw ingestion layer, and transformation layer are complete. Later phases remain planned.
+The local foundation, synthetic data generator, raw ingestion layer, transformation layer, and dashboard are complete. Orchestration and portfolio polish remain planned.
 
 ## Phase 0: design and structure
 
@@ -34,6 +34,8 @@ Complete: dbt models, recorded builds, data-quality checks, and PostgreSQL integ
 - Verify rebuilding from raw produces equivalent outputs and failed tests return a nonzero status.
 
 ## Phase 5: dashboard
+
+Complete: the Streamlit dashboard presents synthetic analytics, data quality, and run status.
 
 - Add a Streamlit dashboard with fictional data labels, analytics, quality details, and last-run/freshness status.
 
