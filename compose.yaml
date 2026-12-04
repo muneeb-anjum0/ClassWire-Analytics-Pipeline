@@ -40,7 +40,7 @@ services:
     build:
       context: .
       dockerfile: airflow/Dockerfile
-    command: standalone
+    command: ["bash", "-c", "rm -f /opt/airflow-state/airflow-webserver.pid && exec airflow standalone"]
     environment:
       AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
