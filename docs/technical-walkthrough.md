@@ -14,7 +14,7 @@ A deliberately invalid campus-hours configuration causes a dbt data test to fail
 
 ## Tradeoffs and limits
 
-- The workload and identifiers are synthetic; there is no Gmail or production ClassWire connection.
+- Synthetic fixtures coexist with optional real ClassWire imports. Only the configured saved Firestore snapshot is read; Gmail is not accessed.
 - The local Airflow profile uses its standalone configuration and is for demonstration, not a production deployment. It is paused on first creation.
 - dbt commits models separately. A failed build can leave partial updates; the dashboard checks status and holds a shared advisory lock before reading results.
 - Freshness tracks batch counts from the supported ingestion path, not manual raw-table changes. Interrupted processes can leave run records marked `running` and need operational investigation.
@@ -22,3 +22,9 @@ A deliberately invalid campus-hours configuration causes a dbt data test to fail
 - Local execution and CI do not demonstrate production-scale orchestration, cloud warehousing, or benchmarked throughput.
 
 [Back to README](../README.md)
+
+## Real-data extension
+
+A separate polling worker reads the selected ClassWire snapshot every minute. Changed daily records receive new revisions; unchanged snapshots are skipped. Previous raw snapshots remain available. The dashboard defaults to the real source when present and reloads its data every 30 seconds. Bad real rows appear in quality reports while valid rows remain reportable.
+
+Teaching dates are derived from the weekday on or after email receipt, consistent with the initially confirmed dates. Late or advance emails can break that assumption. Monitoring currently consists of recorded ingestion/build outcomes and worker logs; a polling failure does not automatically change the reporting freshness status. The host must remain online.

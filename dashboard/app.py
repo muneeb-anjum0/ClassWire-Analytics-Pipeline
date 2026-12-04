@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import time as clock
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -23,7 +24,18 @@ st.markdown(f"<style>{Path(__file__).with_name('style.css').read_text(encoding='
 st.markdown('<div class="cw-eyebrow">ClassWire / Analytics</div>', unsafe_allow_html=True)
 st.title("A clearer view of your data.")
 st.markdown('<div class="cw-intro">Timetable insights, data quality, and pipeline health in one place.</div>', unsafe_allow_html=True)
-st.caption("Synthetic data only · Fictional timetables, people, rooms, and courses")
+
+
+@st.fragment(run_every="30s")
+def refresh_snapshot():
+    now = clock.monotonic()
+    previous = st.session_state.setdefault("snapshot_refreshed_at", now)
+    if now - previous >= 30:
+        st.session_state["snapshot_refreshed_at"] = now
+        st.rerun()
+
+
+refresh_snapshot()
 
 try:
     snapshot = load_snapshot()
@@ -31,6 +43,13 @@ except (psycopg.Error, ValueError, OSError):
     st.error("Analytics data is unavailable. Check the database and whether the models have been built.")
     st.stop()
 
+sources_present = {row.get("source_id", "") for rows in snapshot["tables"].values() for row in rows}
+real = any(source.startswith("real-classwire-") for source in sources_present)
+other = any(not source.startswith("real-classwire-") for source in sources_present)
+if real:
+    st.caption("Mixed timetable sources · Real ClassWire imports and demonstration data" if other else "Real timetable data · Imported from ClassWire; faculty and room identifiers are pseudonymized")
+else:
+    st.caption("Synthetic data only · Fictional timetables, people, rooms, and courses" if snapshot["status"].get("data_status") == "fresh" else "Timetable analytics · Source labels available after a successful build")
 status = snapshot["status"]
 state = status.get("data_status", "unknown")
 st.markdown('<div class="cw-section">Pipeline status</div>', unsafe_allow_html=True)
@@ -54,7 +73,8 @@ available = [frame for frame in tables.values() if not frame.empty]
 if available:
     st.sidebar.header("Filters")
     sources = sorted({value for frame in available for value in frame["source_id"].unique()})
-    source = st.sidebar.selectbox("Source", ["All"] + sources)
+    default_source = next((i + 1 for i, value in enumerate(sources) if value.startswith("real-classwire-")), 0)
+    source = st.sidebar.selectbox("Source", ["All"] + sources, index=default_source)
     dates = sorted({value for frame in available for value in frame["teaching_date"].unique()})
     selected_dates = st.sidebar.multiselect("Teaching dates", dates, default=dates)
     for name in ("classes", "courses", "rooms", "conflicts", "quality"):
@@ -97,5 +117,5 @@ with faculty_tab:
     st.caption("Each row is one pair of overlapping classes for a faculty member within the same source.")
     show(conflicts, ["teaching_date", "faculty_id", "overlap_minutes", "left_bulletin_id", "left_row_id", "right_bulletin_id", "right_row_id", "source_id"], "No faculty conflicts match the selected filters.")
 with quality_tab:
-    st.caption("Issues include rejected bulletin revisions; the current schedule uses the latest eligible snapshot. A reused bulletin can appear once per batch.")
+    st.caption("Issues include rejected rows and revisions. Real ClassWire snapshots publish valid rows; malformed rows remain excluded. A reused bulletin can appear once per batch.")
     show(quality, ["teaching_date", "source_format", "issue_code", "explanation", "batch_id", "bulletin_id", "row_id", "source_id"], "No quality issues match the selected filters.")

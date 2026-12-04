@@ -4,11 +4,11 @@ This document describes the input and analytics model. Raw, staging, intermediat
 
 ## Domain and grain
 
-A **bulletin** is a complete snapshot for one `source_id` and one `teaching_date`. A source represents a fictional timetable publisher. A bulletin revision replaces the full earlier snapshot for that source and teaching date; it is not an incremental patch. A class omitted from the latest valid bulletin is therefore no longer current for that source and date.
+A **bulletin** is a complete snapshot for one `source_id` and one `teaching_date`. A source represents a synthetic publisher or a selected real ClassWire timetable. A bulletin revision replaces the full earlier snapshot for that source and teaching date; it is not an incremental patch. A class omitted from the latest valid bulletin is therefore no longer current for that source and date.
 
 A **class occurrence** is one scheduled meeting on one date, for one section and course, in one room, with one faculty member. One source bulletin can contain many class occurrences. The initial model intentionally represents one section, one room, and one faculty member per occurrence; shared classes require an explicit later model change.
 
-All dates and local times describe the fictional campus in `Asia/Karachi`. A class must start and end on the same teaching date, and its end must be strictly after its start. Cross-midnight meetings are outside the initial contract and are rejected with a reason.
+All teaching dates and local times use `Asia/Karachi`. A class must start and end on the same teaching date, and its end must be strictly after its start. Cross-midnight meetings are outside the initial contract and are rejected with a reason.
 
 ## Input envelope
 
@@ -36,8 +36,8 @@ The generator's [format-specific payload schemas](../data/README.md#source-paylo
 | `course_code` | string | Required after trimming and normalization |
 | `course_name` | string | Required, nonblank |
 | `section_code` | string | Required, nonblank; preserve original and normalized values |
-| `faculty_id` | string | Required fictional stable identifier |
-| `room_id` | string | Required fictional stable identifier; an online location uses a distinct mode |
+| `faculty_id` | string | Required stable identifier |
+| `room_id` | string | Required stable identifier; an online location uses a distinct mode |
 | `delivery_mode` | string | `in_person` or `online` |
 | `start_time`, `end_time` | local time | Required; end later than start on the same date |
 
@@ -45,7 +45,7 @@ Initial class identity within a bulletin is `(teaching_date, normalized section_
 
 ## Snapshot selection and quality
 
-The selected snapshot is the eligible bulletin with the highest revision for `(source_id, teaching_date)`. Ties are invalid because `(source_id, teaching_date, revision)` is unique; `published_at` is not a tie-breaker. A bulletin is eligible only when its envelope is valid, processing completed, every row parsed and passed row-level and duplicate checks, and no bulletin-level check failed. An empty records array is valid and means no classes that day. A bulletin with a valid envelope but invalid row payloads is retained for diagnostics and cannot replace an earlier eligible snapshot. An invalid envelope fails ingestion before the batch's raw records are committed. When no eligible snapshot exists, there is no current schedule for that source and date, and a quality issue is reported.
+The selected snapshot is the eligible bulletin with the highest revision for `(source_id, teaching_date)`. Ties are invalid because `(source_id, teaching_date, revision)` is unique; `published_at` is not a tie-breaker. For synthetic sources, eligibility requires every row to pass validation. For real ClassWire sources, a nonempty bulletin is eligible and only valid rows are published; malformed rows are quarantined individually. Empty bulletins are eligible. An empty records array is valid and means no classes that day. An invalid synthetic revision cannot replace an earlier eligible snapshot. A real revision replaces the current snapshot with its valid subset, which can be empty if every row fails. An invalid envelope fails ingestion before the batch's raw records are committed. When no eligible snapshot exists, there is no current schedule for that source and date, and a quality issue is reported.
 
 The staging layer exposes valid parsed rows and rejected rows for all bulletins, including ineligible ones. The intermediate current schedule comes only from selected eligible bulletins. Each quality issue includes `batch_id`, `bulletin_id` and, for row-level issues, `row_id`; it also has a stable issue code and a non-sensitive explanation. One row may have multiple issues.
 
@@ -66,3 +66,5 @@ Campus hours must be a documented configuration with a sensible default of 08:00
 The room overlap count covers the full scheduled intervals, including portions outside campus hours. Quality issues retain each batch association when a bulletin is reused. The status view detects new batches loaded through ingestion; direct changes to raw tables are outside its freshness contract.
 
 [Back to README](../README.md)
+
+Real ClassWire sources use row-level quarantine: the latest nonempty real bulletin can publish only its valid rows. Synthetic sources retain whole-bulletin rejection. Empty snapshots remain valid; rejected rows remain traceable in quality models.

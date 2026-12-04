@@ -41,7 +41,7 @@ Complete: the Streamlit dashboard presents synthetic analytics, data quality, an
 
 ## Phase 6: orchestration and portfolio polish
 
-Implemented: a retry-safe standalone workflow, optional Airflow DAG, CI workflow, architecture and lineage diagrams, dashboard screenshot, data dictionary, and technical walkthrough. The DAG and failure/recovery path have been tested locally. GitHub Actions will run after the branch is pushed.
+Implemented: a retry-safe standalone workflow, optional Airflow DAG, CI workflow, architecture and lineage diagrams, dashboard screenshot, data dictionary, and technical walkthrough. The DAG and failure/recovery path have been tested locally. The original six-phase scope passed GitHub Actions. Subsequent extensions add real-data synchronization and experimental AI extraction; CI covers deterministic tests, not the live account or GPU inference.
 
 - Add an optional local Airflow profile with a DAG that calls the standalone workflow and safely retries tasks.
 - Demonstrate a successful run, an injected failure, and recovery.
@@ -53,3 +53,10 @@ Implemented: a retry-safe standalone workflow, optional Airflow DAG, CI workflow
 Avoid benchmarking claims until measurements are reproducible and documented. Do not introduce Kafka, Spark, or a cloud warehouse without a concrete workload or learning goal.
 
 [Back to README](../README.md)
+
+## Extensions and current limits
+
+- Implemented: read-only ClassWire snapshot imports, automatic daily revision synchronization, real-row quarantine, source labels, and dashboard refresh.
+- Experimental: local LFM2.5 row extraction with schema constraints, literal-source checks, and manual review. No evaluated accuracy score or automatic AI fallback is claimed.
+- Remaining improvements: authoritative teaching dates from ClassWire, richer monitoring and alerts, durable hosted operation, and a representative AI evaluation set.
+- Verification includes live snapshot reads, a real-data dbt build, and isolated tests for changed and unchanged snapshots. It does not establish production-scale reliability.

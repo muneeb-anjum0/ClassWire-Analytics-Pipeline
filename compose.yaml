@@ -61,6 +61,43 @@ services:
     mem_limit: 2g
     cpus: 1.0
 
+  parser-model:
+    profiles: [ai]
+    image: ghcr.io/ggml-org/llama.cpp@sha256:2855fd7d0f5781e289a8108c3abd0744d19621314641b97421c038be836ed373
+    command: ["--model", "/models/model.gguf", "--alias", "classwire-parser", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "4096", "--parallel", "1", "--threads", "6", "--threads-batch", "6", "--n-gpu-layers", "20", "--jinja"]
+    volumes:
+      - ${CLASSWIRE_MODEL_PATH:-/home/muneebanjum/Model/LFM2.5-1.2B-GGUF/LFM2.5-1.2B-Instruct-BF16.gguf}:/models/model.gguf:ro
+    ports:
+      - '127.0.0.1:8083:8080'
+    gpus: all
+    cpus: 6.0
+    mem_limit: 6g
+
+  classwire-sync:
+    profiles: [real-data]
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    entrypoint: /opt/classwire/bin/python
+    command: ["-m", "classwire_analytics.sync"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firestore.json
+      CLASSWIRE_FIRESTORE_PROJECT: ${CLASSWIRE_FIRESTORE_PROJECT:-}
+      CLASSWIRE_SOURCE_DOCUMENT: ${CLASSWIRE_SOURCE_DOCUMENT:-}
+    volumes:
+      - ${CLASSWIRE_FIRESTORE_CREDENTIALS:-/dev/null}:/run/secrets/firestore.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    cpus: 2.0
+    mem_limit: 1g
+
 volumes:
   postgres_data:
   airflow_data:

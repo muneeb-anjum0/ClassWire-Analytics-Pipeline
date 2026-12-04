@@ -2,7 +2,7 @@
 
 ## Purpose and boundaries
 
-This project uses fictional timetable bulletins to explore analytics engineering around the ClassWire domain. It loads them into PostgreSQL, transforms them with dbt, and reports the results with Streamlit. It has no access to production Firestore, Gmail, credentials, or user data.
+This project supports reproducible fictional bulletins and selected real ClassWire timetable snapshots. It loads them into PostgreSQL, transforms them with dbt, and reports the results with Streamlit. The optional real-data worker has read access to one configured ClassWire Firestore snapshot using locally mounted credentials. It does not read Gmail, tokens, account documents, or search history.
 
 The pipeline is batch-oriented. Each bulletin is a versioned snapshot for one teaching date and source. Kafka and Spark aren't part of the initial scope.
 
@@ -49,9 +49,11 @@ The four schemas are created by the first migration. dbt materializes the stagin
 - dbt commits models individually, so a failed build can leave partially updated tables. Consumers must check `marts.mart_pipeline_status` before trusting the results. Direct dbt invocation bypasses the recorded-run guard.
 - The dashboard reads fresh results under a shared advisory lock and a consistent database snapshot. It stops when the pipeline is busy, stale, or failed. Views are limited to 5,000 rows per table and indicate truncation.
 - Rerunning the same input is safe; an altered payload using an existing identifier is a conflict, not a silent overwrite.
-- Analytics are explicitly fictional. Reports state their grain and limitations.
+- Reports distinguish synthetic and real sources. Reports state their grain and limitations.
 - Use bounded local resource settings and small default fixtures; the full Airflow setup is optional during normal development.
 
 [Back to README](../README.md)
 
 The dashboard uses a light theme, Manrope headings, and DM Sans body text, with system sans-serif fallbacks when external fonts are unavailable.
+
+An optional ClassWire sync service reads one authorized saved Firestore snapshot every minute, appends changed daily revisions, and rebuilds analytics. It never writes back to ClassWire or fetches Gmail. Real-source rows are validated individually; rejected rows remain visible in quality reports. The dashboard polls its snapshot every 30 seconds. Credentials are mounted read-only from an untracked local configuration.
