@@ -1,0 +1,48 @@
+name: Tests
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: classwire
+          POSTGRES_PASSWORD: classwire_local_only
+          POSTGRES_DB: classwire_analytics_test
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U classwire -d classwire_analytics_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: 55433
+      POSTGRES_USER: classwire
+      POSTGRES_PASSWORD: classwire_local_only
+      POSTGRES_DB: classwire_analytics_test
+      CLASSWIRE_TEST_DATABASE: 1
+      DBT_SEND_ANONYMOUS_USAGE_STATS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install '.[dev,analytics,dashboard]'
+      - run: pytest -q
+      - run: classwire-workflow all --date 2026-01-01
+      - run: classwire-workflow all --date 2026-01-01
+      - run: docker build -f airflow/Dockerfile -t classwire-airflow:test .
+      - name: Test Airflow DAG
+        run: >-
+          docker run --rm --network host
+          -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_PORT=55433
+          -e POSTGRES_DB=classwire_analytics_test -e POSTGRES_USER=classwire
+          -e POSTGRES_PASSWORD=classwire_local_only
+          -e AIRFLOW__CORE__LOAD_EXAMPLES=false
+          classwire-airflow:test
+          bash -c 'set -o pipefail; airflow db migrate && airflow dags test classwire_synthetic_pipeline 2026-01-02 | tee /tmp/dag-test.log && grep "DagRun Finished:.*state=success" /tmp/dag-test.log'

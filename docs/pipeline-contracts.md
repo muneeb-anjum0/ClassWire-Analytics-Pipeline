@@ -1,6 +1,6 @@
 # Pipeline contracts
 
-Generation, ingestion, transformation, quality checks, and dashboard reporting are implemented. Orchestration remains planned.
+Generation, ingestion, transformation, quality checks, dashboard reporting, and optional Airflow orchestration are implemented.
 
 ## 1. Generate
 
@@ -38,8 +38,8 @@ The loader records each database-backed attempt in `raw.ingestion_runs`. Success
 
 ## 5. Orchestrate and report
 
-- A command-line run must work independently of Airflow. Airflow later invokes the same commands in order, records attempts, and retries only safe idempotent tasks.
-- The run record contains a run ID, input batch IDs, start/end times, task status, and counts of loaded bulletins, accepted rows, rejected rows, and selected snapshots. Do not log source payloads or secrets.
+- The standalone workflow runs independently of Airflow. The DAG invokes the same stages in order; each logical date produces a deterministic batch so ingestion retries are idempotent.
+- Airflow records task attempts; PostgreSQL records separate ingestion and transformation runs. Ingestion records batch ID and loaded counts, and the quality models report rejected rows. There is no single end-to-end run record combining all counts. Do not log source payloads or secrets.
 - The dashboard reads reporting models, identifies data as synthetic, shows the last successful run and last attempt, and warns when results are stale or a run failed. It must not present seeded anomalies as real campus facts.
 - Document credentials through environment variables and provide only example values in version control. Never commit `.env` files or real account data.
 

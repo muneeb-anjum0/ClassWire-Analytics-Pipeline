@@ -6,6 +6,19 @@ This project uses fictional timetable bulletins to explore analytics engineering
 
 The pipeline is batch-oriented. Each bulletin is a versioned snapshot for one teaching date and source. Kafka and Spark aren't part of the initial scope.
 
+## Data flow
+
+```mermaid
+flowchart LR
+    G[Synthetic generator] --> I[Ingestion] --> P[(PostgreSQL raw)]
+    P --> D[dbt validation and models] --> M[(Reporting marts)] --> S[Streamlit]
+    A[Airflow optional] --> G
+    A --> I
+    A --> D
+```
+
+See [model lineage](lineage.md) for individual tables.
+
 ## Components
 
 1. The deterministic Python generator produces fictional JSON files and a separate manifest, including controlled defects and revisions. See [synthetic data](../data/README.md).
@@ -14,9 +27,9 @@ The pipeline is batch-oriented. Each bulletin is a versioned snapshot for one te
 4. dbt intermediate models select the latest valid bulletin per source and teaching date and resolve its active classes.
 5. dbt marts provide schedule, room-use, faculty-overlap, and quality metrics.
 6. Streamlit reads reporting models; it does not alter raw data or trigger ingestion.
-7. Airflow orchestrates a pre-existing command-line workflow. The same tasks must remain runnable without Airflow.
+7. An optional Airflow DAG orchestrates migrations, synthetic ingestion, and the recorded dbt build. The same workflow runs independently of Airflow.
 
-The local foundation uses Docker Compose for PostgreSQL 17.12 with a localhost-only port, a persistent named volume, and bounded CPU/memory. The Python CLI provides connectivity checks, checksum-protected SQL migrations, offline synthetic data generation, raw ingestion, and recorded dbt builds. Airflow and GitHub Actions remain planned.
+The local foundation uses Docker Compose for PostgreSQL 17.12, the dashboard, and optional Airflow, with localhost-only ports, persistent database storage, and bounded CPU/memory. The Python CLI provides connectivity checks, checksum-protected SQL migrations, offline synthetic data generation, raw ingestion, and recorded dbt builds. The Airflow container uses a separate virtual environment for pipeline dependencies. GitHub Actions runs the test suite against PostgreSQL.
 
 ## Target storage layers
 
@@ -40,3 +53,5 @@ The four schemas are created by the first migration. dbt materializes the stagin
 - Use bounded local resource settings and small default fixtures; the full Airflow setup is optional during normal development.
 
 [Back to README](../README.md)
+
+The dashboard uses a light theme, Manrope headings, and DM Sans body text, with system sans-serif fallbacks when external fonts are unavailable.
