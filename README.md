@@ -1,6 +1,6 @@
 # ClassWire Analytics Pipeline
 
-A data engineering project for university timetable analytics, with reproducible synthetic fixtures and automatic synchronization from an explicitly selected ClassWire source snapshot. I’m using it to explore batch ingestion, data quality, SQL modelling, and reporting in the ClassWire domain.
+A data engineering project for university timetable analytics, with reproducible synthetic fixtures and automatic synchronization from an explicitly selected ClassWire source snapshot. It tracks timetable revisions, reports scheduling conflicts and room usage, and keeps rejected records traceable.
 
 The PostgreSQL foundation, synthetic data generator, ingestion, dbt transformations, dashboard, and optional Airflow orchestration are in place. The project is independent of the [ClassWire application](https://github.com/muneeb-anjum0/ClassWire-SZABIST-ISB) and does not access Gmail. Real timetable imports use an explicitly selected saved source snapshot.
 
@@ -22,4 +22,3 @@ Synthetic batches and selected ClassWire snapshots enter PostgreSQL, pass throug
 - [Pipeline contracts](docs/pipeline-contracts.md)
 - [ClassWire imports](docs/classwire-import.md)
 - [AI-assisted extraction](docs/ai-parsing.md)
-- [Roadmap](docs/roadmap.md)
