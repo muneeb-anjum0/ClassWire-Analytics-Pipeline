@@ -1,14 +1,28 @@
 """Synthetic timetable analytics dashboard."""
 from __future__ import annotations
 
+from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import pandas as pd
 import psycopg
 import streamlit as st
 
 from classwire_analytics.dashboard_data import load_snapshot
 
+def display_time(value: object) -> str:
+    if not value:
+        return "None"
+    parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    return parsed.astimezone(ZoneInfo("Asia/Karachi")).strftime("%d %b %Y, %H:%M PKT")
+
+
 st.set_page_config(page_title="ClassWire Analytics", layout="wide")
-st.title("ClassWire Analytics")
+st.markdown(f"<style>{Path(__file__).with_name('style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+st.markdown('<div class="cw-eyebrow">ClassWire / Analytics</div>', unsafe_allow_html=True)
+st.title("A clearer view of your data.")
+st.markdown('<div class="cw-intro">Timetable insights, data quality, and pipeline health in one place.</div>', unsafe_allow_html=True)
 st.caption("Synthetic data only · Fictional timetables, people, rooms, and courses")
 
 try:
@@ -19,13 +33,13 @@ except (psycopg.Error, ValueError, OSError):
 
 status = snapshot["status"]
 state = status.get("data_status", "unknown")
-st.subheader("Pipeline status")
+st.markdown('<div class="cw-section">Pipeline status</div>', unsafe_allow_html=True)
 a, b, c = st.columns(3)
 a.metric("Data status", state.replace("_", " ").title())
-b.metric("Last successful build", str(status.get("last_successful_at") or "None"))
+b.metric("Last successful build", display_time(status.get("last_successful_at")))
 c.metric("Latest build", str(status.get("last_run_status") or "None").title())
 if status.get("last_run_started_at"):
-    st.caption(f"Last build started: {status['last_run_started_at']} · Finished: {status.get('last_run_finished_at') or 'Not finished'}")
+    st.caption(f"Last build started: {display_time(status['last_run_started_at'])} · Finished: {display_time(status.get('last_run_finished_at'))}")
 if state != "fresh":
     st.warning("Analytics are unavailable until the latest recorded build succeeds. A failed or running build can leave tables partially updated.")
     st.stop()
@@ -53,11 +67,13 @@ if available:
         tables[name] = frame
 
 classes, courses, rooms, conflicts, quality = (tables[n] for n in ("classes", "courses", "rooms", "conflicts", "quality"))
+st.markdown('<div class="cw-section">At a glance</div>', unsafe_allow_html=True)
 x, y, z = st.columns(3)
 x.metric("Class occurrences", len(classes))
 y.metric("Faculty conflicts", len(conflicts))
 z.metric("Quality issues", len(quality))
 
+st.markdown('<div class="cw-section">Explore the data</div>', unsafe_allow_html=True)
 schedule_tab, course_tab, room_tab, faculty_tab, quality_tab = st.tabs(["Schedule", "Courses", "Rooms", "Faculty conflicts", "Data quality"])
 
 def show(frame: pd.DataFrame, columns: list[str], empty_message: str) -> None:

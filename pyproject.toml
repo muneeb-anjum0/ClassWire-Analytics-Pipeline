@@ -19,6 +19,7 @@ classwire-db = "classwire_analytics.db:main"
 classwire-generate = "classwire_analytics.generator:main"
 classwire-ingest = "classwire_analytics.ingestion:main"
 classwire-transform = "classwire_analytics.transform:main"
+classwire-workflow = "classwire_analytics.workflow:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

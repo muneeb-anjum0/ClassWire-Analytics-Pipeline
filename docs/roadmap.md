@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The local foundation, synthetic data generator, raw ingestion layer, transformation layer, and dashboard are complete. Orchestration and portfolio polish remain planned.
+The local foundation, synthetic data generator, raw ingestion layer, transformation layer, dashboard, and optional orchestration are implemented.
 
 ## Phase 0: design and structure
 
@@ -41,12 +41,14 @@ Complete: the Streamlit dashboard presents synthetic analytics, data quality, an
 
 ## Phase 6: orchestration and portfolio polish
 
+Implemented: a retry-safe standalone workflow, optional Airflow DAG, CI workflow, architecture and lineage diagrams, dashboard screenshot, data dictionary, and technical walkthrough. The DAG and failure/recovery path have been tested locally. GitHub Actions will run after the branch is pushed.
+
 - Add an optional local Airflow profile with a DAG that calls the standalone workflow and safely retries tasks.
 - Demonstrate a successful run, an injected failure, and recovery.
 
 - Add CI, architecture and lineage diagrams, representative screenshots, a data dictionary, and a short technical walkthrough.
 - Document tradeoffs, privacy boundaries, known limitations, and the distinction between synthetic local workloads and production-scale cloud experience.
-- Link this companion repository from ClassWire only when ready; no change to the live application is required.
+- Linking this companion repository from ClassWire is optional; no change to the live application is required.
 
 Avoid benchmarking claims until measurements are reproducible and documented. Do not introduce Kafka, Spark, or a cloud warehouse without a concrete workload or learning goal.
 
