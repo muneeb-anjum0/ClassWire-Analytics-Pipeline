@@ -6,6 +6,7 @@ import time as clock
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import altair as alt
 import pandas as pd
 import psycopg
 import streamlit as st
@@ -22,8 +23,8 @@ def display_time(value: object) -> str:
 st.set_page_config(page_title="ClassWire Analytics", layout="wide")
 st.markdown(f"<style>{Path(__file__).with_name('style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 st.markdown('<div class="cw-eyebrow">ClassWire / Analytics</div>', unsafe_allow_html=True)
-st.title("A clearer view of your data.")
-st.markdown('<div class="cw-intro">Timetable insights, data quality, and pipeline health in one place.</div>', unsafe_allow_html=True)
+st.title("Timetable overview")
+st.markdown('<div class="cw-intro">Class schedules, campus capacity, and data quality.</div>', unsafe_allow_html=True)
 
 
 @st.fragment(run_every="30s")
@@ -71,6 +72,9 @@ if classes.empty:
     st.info("No current class occurrences are available for this snapshot.")
 available = [frame for frame in tables.values() if not frame.empty]
 if available:
+    st.sidebar.markdown("## ClassWire")
+    st.sidebar.caption("TIMETABLE ANALYTICS")
+    st.sidebar.divider()
     st.sidebar.header("Filters")
     sources = sorted({value for frame in available for value in frame["source_id"].unique()})
     default_source = next((i + 1 for i, value in enumerate(sources) if value.startswith("real-classwire-")), 0)
@@ -92,6 +96,31 @@ x, y, z = st.columns(3)
 x.metric("Class occurrences", len(classes))
 y.metric("Faculty conflicts", len(conflicts))
 z.metric("Quality issues", len(quality))
+
+if not classes.empty:
+    left, right = st.columns([1.65, 1])
+    with left:
+        st.subheader("Teaching activity")
+        st.caption("Class occurrences by teaching date")
+        daily = classes.groupby("teaching_date").size().reset_index(name="Classes")
+        chart = alt.Chart(daily).mark_bar(color="#4169a1", cornerRadiusTopLeft=5, cornerRadiusTopRight=5, size=28).encode(
+            x=alt.X("teaching_date:T", title=None, axis=alt.Axis(format="%d %b", labelAngle=0)),
+            y=alt.Y("Classes:Q", title=None), tooltip=["teaching_date:T", "Classes:Q"]
+        ).properties(height=190).configure_view(strokeWidth=0)
+        st.altair_chart(chart, width="stretch")
+    with right:
+        st.subheader("Quality review")
+        st.caption("Issue counts across the selected source and dates")
+        if quality.empty:
+            st.success("No reported issues for this selection.")
+        else:
+            counts = quality.groupby("issue_code").size().reset_index(name="Issues")
+            counts["Issue"] = counts["issue_code"].str.replace("_", " ").str.capitalize()
+            chart = alt.Chart(counts).mark_bar(color="#b57a47", cornerRadiusEnd=4).encode(
+                x=alt.X("Issues:Q", title=None), y=alt.Y("Issue:N", sort="-x", title=None),
+                tooltip=["Issue:N", "Issues:Q"]
+            ).properties(height=190).configure_view(strokeWidth=0)
+            st.altair_chart(chart, width="stretch")
 
 st.markdown('<div class="cw-section">Explore the data</div>', unsafe_allow_html=True)
 schedule_tab, course_tab, room_tab, faculty_tab, quality_tab = st.tabs(["Schedule", "Courses", "Rooms", "Faculty conflicts", "Data quality"])
