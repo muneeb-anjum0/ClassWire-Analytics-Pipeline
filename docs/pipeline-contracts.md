@@ -24,7 +24,7 @@ The loader records each database-backed attempt in `raw.ingestion_runs`. Success
 ## 3. Parse, validate, and select
 
 - Normalize raw rows without destroying source values. Each row must be accounted for as valid or rejected and retain its lineage. Distinguish parsing, missing-field, invalid-time, invalid-enum, and duplicate-key issues.
-- All row issues in a bulletin are visible; any such issue makes that bulletin ineligible to replace the previous valid snapshot. An empty valid bulletin is eligible and represents an empty day.
+- All row issues are visible. Synthetic bulletins with any issue are ineligible; real ClassWire bulletins publish only rows without issues. An empty valid bulletin is eligible and represents an empty day.
 - Select the highest eligible revision independently for each source and teaching date. When none exists, report missing current data rather than treating a broken bulletin as an empty schedule.
 - All stages are reproducible from committed raw data. A failed model or test records a failed run. Because dbt commits models separately, a failure can leave partially updated tables; consumers must check `mart_pipeline_status` and must not assume the prior tables remain intact. Direct dbt invocation bypasses this run tracking.
 
@@ -56,3 +56,5 @@ The loader records each database-backed attempt in `raw.ingestion_runs`. Success
 9. Simulate a failed task and verify no run is marked successful and the dashboard exposes the last successful state.
 
 [Back to README](../README.md)
+
+Real ClassWire sources use row-level quarantine: the latest nonempty real bulletin can publish only its valid rows. Synthetic sources retain whole-bulletin rejection. Empty snapshots remain valid; rejected rows remain traceable in quality models.

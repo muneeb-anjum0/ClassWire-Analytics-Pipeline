@@ -1,6 +1,6 @@
 # Reporting data dictionary
 
-All records describe a fictional campus. Dates and times are local to Asia/Karachi; ingestion and run timestamps include time zones.
+Records may describe synthetic campuses or an explicitly selected real ClassWire source. Faculty and room identifiers in real imports are pseudonymous. Dates and times are local to Asia/Karachi; ingestion and run timestamps include time zones.
 
 | Model | Grain | Main fields |
 | --- | --- | --- |

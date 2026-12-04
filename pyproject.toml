@@ -12,6 +12,7 @@ dependencies = ["psycopg[binary]==3.3.9"]
 [project.optional-dependencies]
 dev = ["pytest==9.1.1"]
 analytics = ["dbt-core==1.11.17", "dbt-postgres==1.11.0"]
+classwire = ["google-cloud-firestore==2.21.0"]
 dashboard = ["streamlit==1.51.0"]
 
 [project.scripts]
@@ -20,6 +21,8 @@ classwire-generate = "classwire_analytics.generator:main"
 classwire-ingest = "classwire_analytics.ingestion:main"
 classwire-transform = "classwire_analytics.transform:main"
 classwire-workflow = "classwire_analytics.workflow:main"
+classwire-ai-extract = "classwire_analytics.ai_parser:main"
+classwire-import = "classwire_analytics.classwire_import:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
