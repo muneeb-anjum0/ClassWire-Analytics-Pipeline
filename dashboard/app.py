@@ -1,150 +1,172 @@
-"""Synthetic timetable analytics dashboard."""
-from __future__ import annotations
-
+"""Explore validated timetable meetings and review rejected records."""
+from datetime import datetime, timedelta
+from time import monotonic
 from pathlib import Path
-import time as clock
-from datetime import datetime
+from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
+import json
 
 import altair as alt
 import pandas as pd
 import psycopg
 import streamlit as st
-
 from classwire_analytics.dashboard_data import load_snapshot
 
-def display_time(value: object) -> str:
-    if not value:
-        return "None"
-    parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
-    return parsed.astimezone(ZoneInfo("Asia/Karachi")).strftime("%d %b %Y, %H:%M PKT")
+
+def stamp(value):
+    return datetime.fromisoformat(str(value)).astimezone(ZoneInfo("Asia/Karachi")).strftime("%d %b, %H:%M PKT") if value else "Unknown"
 
 
-st.set_page_config(page_title="ClassWire Analytics", layout="wide")
-st.markdown(f"<style>{Path(__file__).with_name('style.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
-st.markdown('<div class="cw-eyebrow">ClassWire / Analytics</div>', unsafe_allow_html=True)
-st.title("Timetable overview")
-st.markdown('<div class="cw-intro">Class schedules, campus capacity, and data quality.</div>', unsafe_allow_html=True)
+def search(frame, label, fields):
+    term = st.text_input(label, placeholder="Type a name, code or keyword…").strip()
+    if not term or frame.empty:
+        return frame
+    text = frame.reindex(columns=fields).fillna("").astype(str).agg(" ".join, axis=1).str.casefold()
+    mask = pd.Series(True, index=frame.index)
+    for word in term.casefold().split():
+        mask &= text.str.contains(word, regex=False)
+    return frame[mask]
 
+
+def table(frame, columns):
+    if frame.empty:
+        st.info("No matching records.")
+    else:
+        visible = [c for c in columns if c in frame]
+        st.dataframe(frame[visible].rename(columns=lambda c: {"faculty_id":"Faculty", "room_id":"Campus / room"}.get(c,c.replace("_", " ").capitalize())), hide_index=True, width="stretch")
+
+
+def ranking(frame, label, value, details):
+    top = frame.nlargest(10, value)
+    chart = alt.Chart(top).mark_bar(color="#267568", cornerRadiusEnd=3).encode(
+        x=alt.X(value + ":Q", title=value.replace("_", " ").capitalize()),
+        y=alt.Y(label + ":N", sort="-x", title=None, axis=alt.Axis(labelLimit=300)),
+        tooltip=[alt.Tooltip(c, type="quantitative" if c == value else "nominal", title={"faculty_id":"Faculty", "room_id":"Campus / room"}.get(c,c.replace("_", " ").capitalize())) for c in [label, value, *details]]
+    ).properties(height=max(72, 28*len(top))).configure_view(stroke=None)
+    st.altair_chart(chart, width="stretch")
+
+
+st.set_page_config(page_title="ClassWire | Timetable explorer", layout="wide")
+st.markdown("<style>"+Path(__file__).with_name("style.css").read_text()+"</style>", unsafe_allow_html=True)
+st.markdown('<div class="mast">ClassWire &nbsp; / &nbsp; Campus analytics</div>', unsafe_allow_html=True)
+title, action = st.columns([3, 1], vertical_alignment="center")
+title.title("Timetable explorer")
+if action.button("Refresh from ClassWire", width="stretch", type="primary", help="Read the latest saved timetable from the ClassWire database."):
+    try:
+        with st.spinner("Checking the saved ClassWire timetable…"):
+            with urlopen(Request("http://classwire-sync:8090/refresh", method="POST"), timeout=180) as response:
+                result = json.load(response)
+        st.session_state["confirmed"] = f"Checked {stamp(result['checked_at'])} · {result['changed_days']} teaching dates changed"
+    except (OSError, ValueError):
+        st.error("Could not confirm a refresh. Check the sync worker. The view below uses the last published data.")
+if st.session_state.get("confirmed"):
+    st.caption(st.session_state["confirmed"])
 
 @st.fragment(run_every="30s")
-def refresh_snapshot():
-    now = clock.monotonic()
-    previous = st.session_state.setdefault("snapshot_refreshed_at", now)
-    if now - previous >= 30:
-        st.session_state["snapshot_refreshed_at"] = now
+def update_view():
+    now = monotonic()
+    if now - st.session_state.setdefault("view_checked", now) >= 30:
+        st.session_state["view_checked"] = now
         st.rerun()
 
 
-refresh_snapshot()
-
+update_view()
 try:
     snapshot = load_snapshot()
 except (psycopg.Error, ValueError, OSError):
-    st.error("Analytics data is unavailable. Check the database and whether the models have been built.")
+    st.error("Analytics data is unavailable.")
     st.stop()
-
-sources_present = {row.get("source_id", "") for rows in snapshot["tables"].values() for row in rows}
-real = any(source.startswith("real-classwire-") for source in sources_present)
-other = any(not source.startswith("real-classwire-") for source in sources_present)
-if real:
-    st.caption("Mixed timetable sources · Real ClassWire imports and demonstration data" if other else "Real timetable data · Imported from ClassWire; faculty and room identifiers are pseudonymized")
-else:
-    st.caption("Synthetic data only · Fictional timetables, people, rooms, and courses" if snapshot["status"].get("data_status") == "fresh" else "Timetable analytics · Source labels available after a successful build")
 status = snapshot["status"]
-state = status.get("data_status", "unknown")
-st.markdown('<div class="cw-section">Pipeline status</div>', unsafe_allow_html=True)
-a, b, c = st.columns(3)
-a.metric("Data status", state.replace("_", " ").title())
-b.metric("Last successful build", display_time(status.get("last_successful_at")))
-c.metric("Latest build", str(status.get("last_run_status") or "None").title())
-if status.get("last_run_started_at"):
-    st.caption(f"Last build started: {display_time(status['last_run_started_at'])} · Finished: {display_time(status.get('last_run_finished_at'))}")
-if state != "fresh":
-    st.warning("Analytics are unavailable until the latest recorded build succeeds. A failed or running build can leave tables partially updated.")
+if status.get("data_status") != "fresh":
+    st.warning("Analytics are temporarily unavailable. A build can leave tables partially updated. Reload after it finishes.")
     st.stop()
 if snapshot["truncated"]:
-    st.warning("Showing up to 5,000 rows per table. Counts and filters reflect the displayed rows only: " + ", ".join(snapshot["truncated"]))
+    st.warning("Some tables exceed the 5,000-row display limit. Totals reflect loaded rows only.")
+tables = {k:pd.DataFrame(v) for k,v in snapshot["tables"].items()}
+sources = sorted({s for f in tables.values() if not f.empty for s in f.source_id})
+if not sources:
+    st.info("No current class meetings or review records.")
+    st.stop()
+with st.container(border=True):
+    a,b,c = st.columns([2,2,2],vertical_alignment="bottom")
+    source = a.selectbox("Timetable source", sources, index=next((i for i,s in enumerate(sources) if s.startswith("real-")),0),
+                         format_func=lambda s: "SZABIST Islamabad · ClassWire" if s=="real-classwire-szabist-isb" else s)
+    tables = {k:f[f.source_id==source] if not f.empty else f for k,f in tables.items()}
+    days = sorted({d for f in tables.values() if not f.empty for d in f.teaching_date})
+    window = b.date_input("Teaching date range",(max(days[0], days[-1]-timedelta(days=6)),days[-1]), min_value=days[0],max_value=days[-1],key="period-"+source)
+    c.caption("Warehouse last built  ·  "+stamp(status.get("last_successful_at")))
+    if len(window)!=2:
+        st.info("Select an end date to apply the range.")
+        st.stop()
+    tables = {k:f[f.teaching_date.between(*window)] if not f.empty else f for k,f in tables.items()}
 
-tables = {name: pd.DataFrame(rows) for name, rows in snapshot["tables"].items()}
-classes = tables["classes"]
-if classes.empty:
-    st.info("No current class occurrences are available for this snapshot.")
-available = [frame for frame in tables.values() if not frame.empty]
-if available:
-    st.sidebar.markdown("## ClassWire")
-    st.sidebar.caption("TIMETABLE ANALYTICS")
-    st.sidebar.divider()
-    st.sidebar.header("Filters")
-    sources = sorted({value for frame in available for value in frame["source_id"].unique()})
-    default_source = next((i + 1 for i, value in enumerate(sources) if value.startswith("real-classwire-")), 0)
-    source = st.sidebar.selectbox("Source", ["All"] + sources, index=default_source)
-    dates = sorted({value for frame in available for value in frame["teaching_date"].unique()})
-    selected_dates = st.sidebar.multiselect("Teaching dates", dates, default=dates)
-    for name in ("classes", "courses", "rooms", "conflicts", "quality"):
-        frame = tables[name]
-        if frame.empty:
-            continue
-        if source != "All":
-            frame = frame[frame["source_id"] == source]
-        frame = frame[frame["teaching_date"].isin(selected_dates)]
-        tables[name] = frame
-
-classes, courses, rooms, conflicts, quality = (tables[n] for n in ("classes", "courses", "rooms", "conflicts", "quality"))
-st.markdown('<div class="cw-section">At a glance</div>', unsafe_allow_html=True)
-x, y, z = st.columns(3)
-x.metric("Class occurrences", len(classes))
-y.metric("Faculty conflicts", len(conflicts))
-z.metric("Quality issues", len(quality))
-
-if not classes.empty:
-    left, right = st.columns([1.65, 1])
-    with left:
-        st.subheader("Teaching activity")
-        st.caption("Class occurrences by teaching date")
-        daily = classes.groupby("teaching_date").size().reset_index(name="Classes")
-        chart = alt.Chart(daily).mark_bar(color="#4169a1", cornerRadiusTopLeft=5, cornerRadiusTopRight=5, size=28).encode(
-            x=alt.X("teaching_date:T", title=None, axis=alt.Axis(format="%d %b", labelAngle=0)),
-            y=alt.Y("Classes:Q", title=None), tooltip=["teaching_date:T", "Classes:Q"]
-        ).properties(height=190).configure_view(strokeWidth=0)
-        st.altair_chart(chart, width="stretch")
-    with right:
-        st.subheader("Quality review")
-        st.caption("Issue counts across the selected source and dates")
-        if quality.empty:
-            st.success("No reported issues for this selection.")
-        else:
-            counts = quality.groupby("issue_code").size().reset_index(name="Issues")
-            counts["Issue"] = counts["issue_code"].str.replace("_", " ").str.capitalize()
-            chart = alt.Chart(counts).mark_bar(color="#b57a47", cornerRadiusEnd=4).encode(
-                x=alt.X("Issues:Q", title=None), y=alt.Y("Issue:N", sort="-x", title=None),
-                tooltip=["Issue:N", "Issues:Q"]
-            ).properties(height=190).configure_view(strokeWidth=0)
-            st.altair_chart(chart, width="stretch")
-
-st.markdown('<div class="cw-section">Explore the data</div>', unsafe_allow_html=True)
-schedule_tab, course_tab, room_tab, faculty_tab, quality_tab = st.tabs(["Schedule", "Courses", "Rooms", "Faculty conflicts", "Data quality"])
-
-def show(frame: pd.DataFrame, columns: list[str], empty_message: str) -> None:
-    if frame.empty:
-        st.info(empty_message)
+classes, rooms, conflicts, quality = (tables[k] for k in ("classes","rooms","conflicts","quality"))
+a,b,c,d = st.columns(4)
+a.metric("Scheduled meetings",f"{len(classes):,}")
+b.metric("Distinct course codes",classes.course_code.nunique() if not classes.empty else 0)
+c.metric("Faculty overlap pairs",len(conflicts))
+d.metric("Current quality findings",len(quality))
+schedule, course, room, faculty, review = st.tabs(["Schedule","Courses","Rooms","Faculty conflicts","Data quality"])
+fields = ["teaching_date","start_time","end_time","course_name","course_code","section_code","faculty_id","room_id","delivery_mode"]
+with schedule:
+    st.subheader("Class schedule")
+    table(search(classes,"Search schedule",fields),fields)
+with course:
+    st.subheader("Teaching load by course")
+    st.caption("Each meeting counts once per section and time slot. The chart shows up to ten courses. The table includes every match.")
+    records = search(classes,"Search courses",["course_name","course_code","section_code"])
+    if not records.empty:
+        counts = records.groupby(["course_code","course_name"]).agg(meetings=("course_code","size"),sections=("section_code","nunique"),teaching_days=("teaching_date","nunique")).reset_index().sort_values("meetings",ascending=False)
+        counts["course"] = counts.course_name+" · "+counts.course_code
+        ranking(counts,"course","meetings",["sections","teaching_days"])
+        table(counts,["course_name","course_code","meetings","sections","teaching_days"])
     else:
-        st.dataframe(frame[columns], hide_index=True, width="stretch")
+        st.info("No matching courses.")
+with room:
+    st.subheader("Room occupancy")
+    st.caption("Occupied hours combine overlapping bookings within campus hours. Rooms include their campus to distinguish identical room numbers.")
+    keys = ["teaching_date","room_id"]
+    if not rooms.empty and not classes.empty:
+        names = classes.groupby(keys).course_name.agg(lambda v:", ".join(sorted(set(v)))).rename("courses").reset_index()
+        rooms = rooms.merge(names,on=keys,how="left")
+    rows = search(rooms,"Search rooms or courses",["room_id","courses","teaching_date"])
+    if not rows.empty:
+        daily = rows.copy()
+        daily["occupied_hours"] = (daily.occupied_minutes.astype(float)/60).round(1)
+        daily["room_day"] = daily.room_id+" · "+daily.teaching_date.astype(str)
+        ranking(daily,"room_day","occupied_hours",["class_count"]+(["courses"] if "courses" in daily else []))
+        table(daily,["room_id","teaching_date","occupied_hours","utilization_percent","class_count","overlap_pair_count","courses"])
+    else:
+        st.info("No matching rooms.")
+with faculty:
+    st.subheader("Overlapping faculty bookings")
+    st.caption("Each record pairs two meetings assigned to the same faculty member at overlapping times.")
+    for side in ("left","right"):
+        if not conflicts.empty and not classes.empty:
+            lookup = classes.set_index(["bulletin_id","row_id"])
+            conflicts = conflicts.join(lookup[["course_name","section_code","start_time","end_time"]].add_prefix(side+"_"),on=[side+"_bulletin_id",side+"_row_id"])
+    cols = ["teaching_date","faculty_id","overlap_minutes",*[s+"_"+f for s in ("left","right") for f in ("course_name","section_code","start_time","end_time")]]
+    table(search(conflicts,"Search faculty, courses or sections",cols),cols)
+with review:
+    st.subheader("Records needing review")
+    st.caption("Findings refer to the latest bulletin for each teaching date. One row can have several findings. Rows with unresolved errors are excluded from the schedule.")
+    cols = ["issue_code","course_name","course_code","section_code","teaching_date","explanation","ai_review","row_id"]
+    rows = search(quality,"Search quality findings",cols)
+    if not rows.empty:
+        counts = rows.groupby("issue_code").size().reset_index(name="findings")
+        counts["issue"] = counts.issue_code.str.replace("_"," ").str.capitalize()
+        ranking(counts,"issue","findings",[])
+    table(rows,cols)
 
-with schedule_tab:
-    show(classes, ["teaching_date", "start_time", "end_time", "course_code", "course_name", "section_code", "faculty_id", "room_id", "delivery_mode", "source_id"], "No classes match the selected filters.")
-with course_tab:
-    if not courses.empty:
-        st.bar_chart(courses.groupby("course_code", as_index=True)["class_count"].sum())
-    show(courses, ["teaching_date", "course_code", "class_count", "source_id"], "No course counts match the selected filters.")
-with room_tab:
-    st.caption("In-person occupancy is unioned and clipped to campus hours; overlapping classes are not double counted.")
-    if not rooms.empty:
-        st.bar_chart(rooms.groupby("room_id", as_index=True)["occupied_minutes"].sum())
-    show(rooms, ["teaching_date", "room_id", "class_count", "occupied_minutes", "available_minutes", "utilization_percent", "overlap_pair_count", "source_id"], "No in-person room usage matches the selected filters.")
-with faculty_tab:
-    st.caption("Each row is one pair of overlapping classes for a faculty member within the same source.")
-    show(conflicts, ["teaching_date", "faculty_id", "overlap_minutes", "left_bulletin_id", "left_row_id", "right_bulletin_id", "right_row_id", "source_id"], "No faculty conflicts match the selected filters.")
-with quality_tab:
-    st.caption("Issues include rejected rows and revisions. Real ClassWire snapshots publish valid rows; malformed rows remain excluded. A reused bulletin can appear once per batch.")
-    show(quality, ["teaching_date", "source_format", "issue_code", "explanation", "batch_id", "bulletin_id", "row_id", "source_id"], "No quality issues match the selected filters.")
+with review:
+    with st.expander("Assisted repair decisions"):
+        st.caption("Only invalid rows appear here. Accepted corrections use values present in the row’s source cells.")
+        table(tables.get("repairs", pd.DataFrame()), ["teaching_date","course","decision","model","correction","findings"])
+
+with review:
+    st.subheader("Invalid source rows")
+    invalid = search(tables.get("invalid", pd.DataFrame()), "Search invalid rows", ["course_name","course_code","faculty_id","room_name","section_code","findings"])
+    st.caption(f"{len(invalid)} rows excluded from the schedule for this selection. Findings list every failed check for each row.")
+    table(invalid, ["teaching_date","row_id","course_name","course_code","section_code","faculty_id","room_name","campus","start_text","end_text","findings","ai_review","original_source"])
+    if not invalid.empty:
+        st.download_button("Download invalid rows",invalid.to_csv(index=False).encode(),"invalid-timetable-rows.csv","text/csv")

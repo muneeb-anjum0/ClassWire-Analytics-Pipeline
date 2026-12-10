@@ -33,6 +33,12 @@ def migrations() -> list[tuple[str, str, str]]:
             result.append((path.name, sql, hashlib.sha256(sql.encode("utf-8")).hexdigest()))
     return result
 
+def mitigations() -> list[tuple[str, object]]:
+    directory = files("classwire_analytics").joinpath("migrations")
+    return [(path.name, path.read_text(encoding="utf-8"))
+            for path in sorted(directory.iterdir(), key=lambda item: item.name)
+            if path.name.endswith(".md")]
+
 
 def migrate(connection: psycopg.Connection) -> list[str]:
     """Apply all pending migrations atomically and detect altered history."""

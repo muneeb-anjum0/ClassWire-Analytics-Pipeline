@@ -1,11 +1,17 @@
-# Assisted row extraction
+# Assisted data repair
 
-The optional local model service uses the existing LFM2.5 1.2B Instruct BF16 GGUF file. It runs through the CUDA build of llama.cpp with 20 layers requested on the GPU, six CPU threads, one request slot, and a 6 GB host-memory limit. Docker exposes the GPU; remaining model work and request processing use the CPU. The default model path is local and can be overridden with `CLASSWIRE_MODEL_PATH`. No weights are included in the repository.
+The sync worker uses a local Qwen3 VL 4B Instruct Q4_K_M model through llama.cpp. The model file stays outside the repository. Compose runs inference on CPU and GPU.
 
-The extractor handles one unfamiliar text row at a time. Schema-constrained decoding requests the eight canonical fields; a separate validator checks required fields, delivery mode, strict time ranges, and literal evidence in the source. Missing values, paraphrases, and inferred IDs are rejected rather than silently accepted.
+Each imported row is checked before inference. Complete valid rows bypass the model. A bad row is eligible only when its own allowlisted source cells contain a field-specific replacement. A missing course code can be recovered from a single explicit letter-and-number code in its original course cell. Conflicting candidates remain unresolved.
 
-Successful extraction means `needs_review`, not verified accuracy. The command writes a review report and a batch candidate compatible with the existing ingestion command. It never automatically ingests or overwrites a timetable. The candidate retains source text, model identity, and a source hash in its raw payload for investigation. Rejected rows remain in the local review report.
+The model selects candidates. Python verifies the selection, rejects changes outside the candidate fields, and requires a reduction in validation errors. It cannot supply a room, teacher, time or code from general knowledge. No correction can establish that the university's source is factually correct.
 
-This is a conservative extraction adapter, not a trained timetable model or an automatic fallback for existing dbt parsing. It does not handle images, whole documents, or normalized time expressions. Daily orchestration still generates synthetic data. Real timetable imports use the separate ClassWire import contract and are labelled by source in the dashboard. Model availability or JSON validity is not a parsing accuracy benchmark.
+Accepted changes retain original cells and the decision inside the immutable bulletin. The raw.ai_repairs table caches decisions by policy version, row and candidates. Unchanged source snapshots skip inference. Unavailable inference leaves the original row intact and is retried on later checks. dbt validates the resulting rows again before publication.
 
-Model: [LiquidAI LFM2.5 1.2B Instruct GGUF](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF). Runtime: [llama.cpp server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server). Model licensing remains governed by its publisher's terms.
+Quality checks cover missing fields, placeholders, invalid course codes, control characters, oversized fields, invalid delivery modes, time ranges and duplicate class identities. Unresolved rows remain quarantined and visible in quality review. The review table displays the model decision status when applicable.
+
+Faculty names and room labels are retained from the source. Room grouping includes campus to prevent identical room numbers at different campuses from merging. The warehouse preserves earlier imported revisions.
+
+The separate extraction CLI remains available for manual experiments. Its output requires review and does not bypass these publication checks.
+
+Policy v2 also recognizes explicit location suffixes in merged faculty cells (Meeting Room, FM Radio, MCR, Outdoor Activity) and a teacher suffix following the credit tuple in the original course cell. The model must select these exact strings. Splitting an existing faculty cell requires an accepted room correction in the same patch. A policy change rechecks previously reviewed rows. The Data quality view lists excluded rows with their source fields, failed checks and model status, and offers a CSV export.

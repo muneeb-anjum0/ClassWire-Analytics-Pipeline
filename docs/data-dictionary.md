@@ -1,6 +1,6 @@
 # Reporting data dictionary
 
-Records may describe synthetic campuses or an explicitly selected real ClassWire source. Faculty and room identifiers in real imports are pseudonymous. Dates and times are local to Asia/Karachi; ingestion and run timestamps include time zones.
+Records may describe synthetic campuses or an explicitly selected real ClassWire source. Current real imports retain faculty names and room labels, with campus-qualified room grouping. Earlier revisions can contain pseudonymous identifiers. Dates and times are local to Asia/Karachi; ingestion and run timestamps include time zones.
 
 | Model | Grain | Main fields |
 | --- | --- | --- |

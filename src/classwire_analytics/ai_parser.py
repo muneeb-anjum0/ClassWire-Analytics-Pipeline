@@ -55,7 +55,7 @@ def extract(source: str, endpoint: str = "http://127.0.0.1:8083") -> dict:
         raise ValueError("Model output was incomplete")
     row = json.loads(choice["message"]["content"])
     issues = validate(row, source)
-    return {"model": "LFM2.5-1.2B-Instruct-BF16", "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+    return {"model": "Qwen3-VL-4B-Instruct-Q4_K_M", "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
             "source_text": source, "row": row, "issues": issues,
             "status": "rejected" if issues else "needs_review"}
 
