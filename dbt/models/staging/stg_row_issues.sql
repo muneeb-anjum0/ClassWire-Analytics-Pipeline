@@ -10,6 +10,15 @@ select r.source_id, r.bulletin_id, r.teaching_date, r.source_format, r.row_id,
        issue.issue_code, issue.explanation
 from rows_with_duplicates r
 cross join lateral (values
+    ('invalid_faculty_value', 'Faculty field contains only a location label.', lower(r.faculty_id) in ('fm radio','mcr','outdoor activity','meeting room')),
+    ('placeholder_value', 'Required field contains a placeholder.',
+        lower(r.course_name) in ('tbd','unknown','n/a','none','-','?') or lower(r.faculty_id) in ('tbd','unknown','n/a','none','-','?') or lower(r.room_name) in ('tbd','unknown','n/a','none','-','?') or lower(r.section_code) in ('tbd','unknown','n/a','none','-','?')),
+    ('invalid_course_code', 'Course code must contain a letter and a number.',
+        r.course_code is not null and (r.course_code !~ '[[:alpha:]]' or r.course_code !~ '[[:digit:]]')),
+    ('invalid_field_length', 'A required field exceeds 500 characters.',
+        greatest(length(r.course_code),length(r.course_name),length(r.section_code),length(r.faculty_id),length(r.room_id)) > 500),
+    ('invalid_control_character', 'A required field contains a control character.',
+        concat(r.course_code,r.course_name,r.section_code,r.faculty_id,r.room_id) ~ '[[:cntrl:]]'),
     ('parse_error', 'Source row could not be parsed.', r.fields is null),
     ('missing_course_code', 'Course code is missing.', r.fields is not null and r.course_code_normalized is null),
     ('missing_course_name', 'Course name is missing.', r.fields is not null and r.course_name is null),

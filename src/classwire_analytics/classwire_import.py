@@ -32,6 +32,16 @@ def convert(snapshot: dict, dates: dict[str, str], source: str, revision: int, p
         if parsed.strftime("%A") != day:
             raise ValueError("Teaching date does not match weekday")
         grouped[day] = []
+    # Repair a missing code only when this snapshot has one unambiguous
+    # code for the exact same normalized course title and section.
+    def identity(item):
+        return tuple(" ".join((value or "").casefold().split()) for value in
+                     (item.get("course_title"), item.get("semester_display") or item.get("section")))
+    known = {}
+    for item in snapshot["items"]:
+        key, code = identity(item), (item.get("course_code") or "").strip()
+        if all(key) and code:
+            known.setdefault(key, set()).add(code)
     for item in snapshot["items"]:
         day = item.get("schedule_day")
         if day not in grouped:
@@ -40,20 +50,26 @@ def convert(snapshot: dict, dates: dict[str, str], source: str, revision: int, p
         start = end = ""
         if match:
             try:
-                start, end = [datetime.strptime(re.sub(r'\s+', ' ', t.strip()).upper(), "%I:%M %p").strftime("%H:%M") for t in match.groups()]
+                start, end = [datetime.strptime(re.sub(r'\s+', '', t).upper(), "%I:%M%p").strftime("%H:%M") for t in match.groups()]
             except ValueError:
                 start = end = ""
         faculty = (item.get("faculty_name") or item.get("faculty") or "").strip()
         room = (item.get("room") or "").strip()
-        cells = {"course_code": (item.get("course_code") or "").strip(),
+        candidates = known.get(identity(item), set())
+        code = (item.get("course_code") or "").strip()
+        if not code and len(candidates) == 1:
+            code = next(iter(candidates))
+        cells = {"course_code": code,
                  "course_name": (item.get("course_title") or "").strip(),
                  "section_code": (item.get("semester_display") or item.get("section") or "").strip(),
-                 "faculty_id": "faculty-" + digest(faculty.casefold()) if faculty else "",
-                 "room_id": "room-" + digest([item.get("campus", ""), room.casefold()]) if room else "",
+                 "faculty_id": faculty,
+                 "room_id": room,
                  "delivery_mode": "online" if "online" in room.casefold() else "in_person",
                  "start_time": start, "end_time": end}
         # Unknown fields, account IDs, mail IDs, queries and raw email text are never copied.
-        grouped[day].append({"cells": cells, "provenance": {"origin": "classwire", "campus": item.get("campus", "")}})
+        grouped[day].append({"cells": cells,
+            "source_fields": {"course": str(item.get("course") or ""), "course_title": str(item.get("course_title") or ""), "faculty": faculty, "room": room, "section": cells["section_code"]},
+            "provenance": {"origin": "classwire", "campus": item.get("campus", "")}})
     bulletins = []
     for day, rows in sorted(grouped.items()):
         # Empty days need explicit source evidence, rather than absence in a filtered result.

@@ -19,7 +19,6 @@ def test_empty_dashboard_and_nonfresh_guard(monkeypatch):
     monkeypatch.setattr("classwire_analytics.dashboard_data.load_snapshot", lambda: snapshot())
     app = AppTest.from_file(str(APP)).run()
     assert not app.exception
-    assert any("Synthetic data only" in item.value for item in app.caption)
     assert any("No current class" in item.value for item in app.info)
     monkeypatch.setattr("classwire_analytics.dashboard_data.load_snapshot", lambda: snapshot("failed"))
     app = AppTest.from_file(str(APP)).run()
@@ -64,7 +63,8 @@ def test_populated_dashboard_filters_analytics(monkeypatch):
     app = AppTest.from_file(str(APP)).run()
     assert not app.exception
     assert len(app.tabs) == 5
-    assert app.metric[3].value == "1"
-    app.multiselect[0].set_value([]).run()
+    assert app.metric[0].value == "1"
+    app.text_input[0].set_value("no such course").run()
     assert not app.exception
-    assert app.metric[3].value == "0"
+    assert any("No matching records" in item.value for item in app.info)
+    assert app.metric[0].value == "1"

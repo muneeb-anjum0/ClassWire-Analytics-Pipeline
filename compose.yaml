@@ -66,7 +66,7 @@ services:
     image: ghcr.io/ggml-org/llama.cpp@sha256:2855fd7d0f5781e289a8108c3abd0744d19621314641b97421c038be836ed373
     command: ["--model", "/models/model.gguf", "--alias", "classwire-parser", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "4096", "--parallel", "1", "--threads", "6", "--threads-batch", "6", "--n-gpu-layers", "20", "--jinja"]
     volumes:
-      - ${CLASSWIRE_MODEL_PATH:-/home/muneebanjum/Model/LFM2.5-1.2B-GGUF/LFM2.5-1.2B-Instruct-BF16.gguf}:/models/model.gguf:ro
+      - ${CLASSWIRE_MODEL_PATH:-/home/muneebanjum/Model/Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q4_K_M.gguf}:/models/model.gguf:ro
     ports:
       - '127.0.0.1:8083:8080'
     gpus: all
@@ -89,6 +89,7 @@ services:
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firestore.json
       CLASSWIRE_FIRESTORE_PROJECT: ${CLASSWIRE_FIRESTORE_PROJECT:-}
       CLASSWIRE_SOURCE_DOCUMENT: ${CLASSWIRE_SOURCE_DOCUMENT:-}
+      CLASSWIRE_AI_ENDPOINT: http://parser-model:8080
     volumes:
       - ${CLASSWIRE_FIRESTORE_CREDENTIALS:-/dev/null}:/run/secrets/firestore.json:ro
     depends_on:

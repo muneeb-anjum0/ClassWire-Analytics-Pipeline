@@ -10,7 +10,11 @@ with parsed as (
            nullif(trim(fields->>'course_name'), '') as course_name,
            nullif(trim(fields->>'section_code'), '') as section_code,
            nullif(trim(fields->>'faculty_id'), '') as faculty_id,
-           nullif(trim(fields->>'room_id'), '') as room_id,
+           nullif(trim(fields->>'room_id'), '') as room_name,
+           nullif(trim(payload->'provenance'->>'campus'), '') as campus,
+           case when payload->'provenance'->>'origin' = 'classwire' and nullif(trim(fields->>'room_id'), '') is not null
+             then concat_ws(' · ', nullif(trim(payload->'provenance'->>'campus'), ''), trim(fields->>'room_id'))
+             else nullif(trim(fields->>'room_id'), '') end as room_id,
            lower(nullif(trim(fields->>'delivery_mode'), '')) as delivery_mode,
            fields->>'start_time' as start_text,
            fields->>'end_time' as end_text

@@ -32,12 +32,22 @@ def synchronize(conn, snapshot, project_dir):
     try:
         for bulletin in candidate['bulletins']:
             previous = conn.execute('SELECT revision, source_envelope FROM raw.bulletins WHERE source_id=%s AND teaching_date=%s ORDER BY revision DESC LIMIT 1', (source, bulletin['teaching_date'])).fetchone()
-            if previous and previous[1]['records'] == bulletin['records']:
+            from .repair import POLICY
+            retry = previous and any(r['payload'].get('ai_review', {}).get('status') == 'unavailable' or r['payload'].get('ai_review', {}).get('policy', POLICY) != POLICY for r in previous[1]['records'])
+            if previous and previous[1].get('input_records') == bulletin['records'] and not retry:
                 continue
             revision = previous[0] + 1 if previous else 1
-            # Convert the full snapshot again with the assigned revision, retaining deterministic IDs.
-            updated = convert(snapshot, teaching_dates(snapshot), 'szabist-isb', revision, published)
-            changed.append(next(b for b in updated['bulletins'] if b['teaching_date'] == bulletin['teaching_date']))
+            from copy import deepcopy
+            from .classwire_import import digest
+            updated = deepcopy(bulletin)
+            updated['input_records'] = deepcopy(bulletin['records'])
+            updated['revision'] = revision
+            from .repair import repair
+            repair({'bulletins':[updated]}, os.getenv('CLASSWIRE_AI_ENDPOINT'), conn)
+            if previous and previous[1]['records'] == updated['records']:
+                continue
+            updated['bulletin_id'] = 'classwire-' + digest(updated)
+            changed.append(updated)
         if changed:
             from .classwire_import import digest
             candidate['bulletins'] = changed
@@ -54,19 +64,47 @@ def synchronize(conn, snapshot, project_dir):
         conn.execute('SELECT pg_advisory_unlock(637829043)')
 
 
+def refresh():
+    snapshot = read_firestore(os.environ['CLASSWIRE_FIRESTORE_PROJECT'], os.environ['CLASSWIRE_SOURCE_DOCUMENT'])
+    with psycopg.connect(**connection_options(), autocommit=True) as conn:
+        migrate(conn)
+        count = synchronize(conn, snapshot, Path(os.environ.get('CLASSWIRE_DBT_DIR', '/opt/classwire-project/dbt')))
+    print(f'ClassWire sync succeeded: {count} changed days.', flush=True)
+    return {"changed_days": count, "checked_at": datetime.now(timezone.utc).isoformat()}
+
+
 def main():
-    interval = max(30, int(os.environ.get('CLASSWIRE_SYNC_SECONDS', '60')))
-    while True:
-        try:
-            snapshot = read_firestore(os.environ['CLASSWIRE_FIRESTORE_PROJECT'], os.environ['CLASSWIRE_SOURCE_DOCUMENT'])
-            with psycopg.connect(**connection_options(), autocommit=True) as conn:
-                migrate(conn)
-                count = synchronize(conn, snapshot, Path(os.environ.get('CLASSWIRE_DBT_DIR', '/opt/classwire-project/dbt')))
-                print(f'ClassWire sync succeeded: {count} changed days.', flush=True)
-        except Exception as error:
-            print(f'ClassWire sync failed: {type(error).__name__}. Will retry.', flush=True)
-        time.sleep(interval)
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            if self.path != "/refresh":
+                self.send_error(404)
+                return
+            try:
+                body = json.dumps(refresh()).encode()
+            except Exception as error:
+                print(f'ClassWire refresh failed: {type(error).__name__}', flush=True)
+                self.send_error(503)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+    interval = max(30, int(os.environ.get("CLASSWIRE_SYNC_SECONDS", "60")))
+    with HTTPServer(("0.0.0.0", 8090), Handler) as server:
+        due = time.monotonic()
+        while True:
+            if time.monotonic() >= due:
+                try:
+                    refresh()
+                except Exception as error:
+                    print(f'ClassWire sync failed: {type(error).__name__}. Will retry.', flush=True)
+                due = time.monotonic() + interval
+            server.timeout = max(0, due - time.monotonic())
+            server.handle_request()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

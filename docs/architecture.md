@@ -26,7 +26,7 @@ See [model lineage](lineage.md) for individual tables.
 3. dbt staging models normalize source fields and classify individual records as valid or invalid. Invalid records remain traceable and appear in quality outputs.
 4. dbt intermediate models select the latest valid bulletin per source and teaching date and resolve its active classes.
 5. dbt marts provide schedule, room-use, faculty-overlap, and quality metrics.
-6. Streamlit reads reporting models; it does not alter raw data or trigger ingestion.
+6. Streamlit reads reporting models. Its refresh button asks the sync worker to check the saved ClassWire snapshot and import changed days.
 7. An optional Airflow DAG orchestrates migrations, synthetic ingestion, and the recorded dbt build. The same workflow runs independently of Airflow.
 
 The local foundation uses Docker Compose for PostgreSQL 17.12, the dashboard, and optional Airflow, with localhost-only ports, persistent database storage, and bounded CPU/memory. The Python CLI provides connectivity checks, checksum-protected SQL migrations, offline synthetic data generation, raw ingestion, and recorded dbt builds. The Airflow container uses a separate virtual environment for pipeline dependencies. GitHub Actions runs the test suite against PostgreSQL.
@@ -54,6 +54,24 @@ The four schemas are created by the first migration. dbt materializes the stagin
 
 [Back to README](../README.md)
 
-The dashboard uses a light theme, Manrope headings, and DM Sans body text, with system sans-serif fallbacks when external fonts are unavailable.
+The dashboard uses a white theme, system fonts, and teal accents. Filters sit above the searchable reporting views.
 
 An optional ClassWire sync service reads one authorized saved Firestore snapshot every minute, appends changed daily revisions, and rebuilds analytics. It never writes back to ClassWire or fetches Gmail. Real-source rows are validated individually; rejected rows remain visible in quality reports. The dashboard polls its snapshot every 30 seconds. Credentials are mounted read-only from an untracked local configuration.
+
+## Import validation and assisted repair
+
+```mermaid
+flowchart LR
+    A[Saved ClassWire snapshot] --> B[Deterministic normalization]
+    B --> C{Row checks}
+    C -->|Valid| F[Immutable daily revision]
+    C -->|Invalid with source evidence| D[Local model selects candidate]
+    C -->|Missing evidence| Q[Unresolved row]
+    D --> E[Field evidence and validation gate]
+    E --> F
+    Q --> F
+    F --> G[dbt validation and quarantine]
+    G --> H[Published analytics]
+```
+
+The sync advisory lock serializes refreshes. The original input and repaired rows travel together in the bulletin. Source equality skips inference and ingestion. Decision caching uses a versioned policy and input hash. Model failures preserve source values and permit retries. Model decisions and unresolved quality findings remain inspectable. The existing transformation lock and recorded build status prevent the dashboard from reading a partial build.
