@@ -65,10 +65,22 @@ def synchronize(conn, snapshot, project_dir):
 
 
 def refresh():
-    snapshot = read_firestore(os.environ['CLASSWIRE_FIRESTORE_PROJECT'], os.environ['CLASSWIRE_SOURCE_DOCUMENT'])
+    source = 'real-classwire-szabist-isb'
     with psycopg.connect(**connection_options(), autocommit=True) as conn:
         migrate(conn)
-        count = synchronize(conn, snapshot, Path(os.environ.get('CLASSWIRE_DBT_DIR', '/opt/classwire-project/dbt')))
+        conn.execute("""INSERT INTO raw.source_sync_status(source_id,last_attempt_at,status)
+            VALUES (%s,now(),'running') ON CONFLICT(source_id) DO UPDATE
+            SET last_attempt_at=now(),status='running',error_code=NULL""", (source,))
+        try:
+            snapshot = read_firestore(os.environ['CLASSWIRE_FIRESTORE_PROJECT'], os.environ['CLASSWIRE_SOURCE_DOCUMENT'])
+            count = synchronize(conn, snapshot, Path(os.environ.get('CLASSWIRE_DBT_DIR', '/opt/classwire-project/dbt')))
+            conn.execute("""UPDATE raw.source_sync_status SET status='succeeded',last_success_at=now(),
+                source_checked_at=%s,error_code=NULL,consecutive_failures=0 WHERE source_id=%s""",
+                (snapshot.get('last_gmail_checked_at'), source))
+        except Exception as error:
+            conn.execute("""UPDATE raw.source_sync_status SET status='failed',error_code=%s,
+                consecutive_failures=consecutive_failures+1 WHERE source_id=%s""", (type(error).__name__,source))
+            raise
     print(f'ClassWire sync succeeded: {count} changed days.', flush=True)
     return {"changed_days": count, "checked_at": datetime.now(timezone.utc).isoformat()}
 

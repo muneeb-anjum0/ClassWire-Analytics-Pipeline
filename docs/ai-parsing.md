@@ -15,3 +15,5 @@ Faculty names and room labels are retained from the source. Room grouping includ
 The separate extraction CLI remains available for manual experiments. Its output requires review and does not bypass these publication checks.
 
 Policy v2 also recognizes explicit location suffixes in merged faculty cells (Meeting Room, FM Radio, MCR, Outdoor Activity) and a teacher suffix following the credit tuple in the original course cell. The model must select these exact strings. Splitting an existing faculty cell requires an accepted room correction in the same patch. A policy change rechecks previously reviewed rows. The Data quality view lists excluded rows with their source fields, failed checks and model status, and offers a CSV export.
+
+Policy v3 rejects incomplete splits of merged room and teacher values. Its selector and the deterministic baseline are compared in the [fixed synthetic evaluation](../evaluation/README.md). No accuracy advantage was observed on that small set.

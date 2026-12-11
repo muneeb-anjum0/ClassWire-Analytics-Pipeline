@@ -15,3 +15,7 @@ Records may describe synthetic campuses or an explicitly selected real ClassWire
 Room occupancy is the union of time intervals clipped to the configured campus window. Faculty conflicts are within a source; adjacent classes do not overlap. Quality issues describe all revisions, including rejected revisions. A reused bulletin has an issue for each linked batch.
 
 [Back to README](../README.md)
+
+## Source-sync status
+
+raw.source_sync_status stores one row per configured source, including last_attempt_at, last_success_at, source_checked_at, status, error_code and consecutive_failures. Status is running, succeeded or failed. Source-check time comes from ClassWire and can be older than a successful analytics sync. Error details are not stored.

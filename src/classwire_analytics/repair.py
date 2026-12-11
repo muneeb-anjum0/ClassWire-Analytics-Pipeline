@@ -4,7 +4,7 @@ import json
 import re
 from urllib.request import Request, urlopen
 
-POLICY = 'evidence-v2'
+POLICY = 'evidence-v3'
 FIELDS = ('course_code','course_name','section_code','faculty_id','room_id','delivery_mode','start_time','end_time')
 PLACEHOLDERS = {'tbd','unknown','n/a','na','none','null','-','?'}
 
@@ -41,7 +41,7 @@ def propose(row, candidates, endpoint):
     return json.loads(choice['message']['content'])
 
 
-def repair(batch, endpoint, conn):
+def repair(batch, endpoint, conn, selector=None):
     for bulletin in batch['bulletins']:
         for record in bulletin['records']:
             payload=record['payload']; row=payload['cells']; before=issues(row)
@@ -81,11 +81,13 @@ def repair(batch, endpoint, conn):
                     audit=cached[0]
                 else:
                     try:
-                        proposed=propose(row,candidates,endpoint)
+                        proposed=(selector or propose)(row,candidates,endpoint)
                         supported=isinstance(proposed,dict) and bool(proposed) and all(k in candidates and isinstance(v,str) and v in candidates[k] and len(candidates[k])==1 for k,v in proposed.items())
                         updated={**row,**proposed} if supported else row
                         after=issues(updated)
-                        accepted=supported and set(after)<set(before) and ('faculty_id' not in proposed or 'missing_faculty_id' in before or 'room_id' in proposed)
+                        paired_split = 'faculty_id' in candidates and candidates['faculty_id'][0] != row.get('faculty_id') and 'missing_faculty_id' not in before
+                        complete_split = not paired_split or not proposed or 'room_id' not in proposed or 'faculty_id' in proposed
+                        accepted=complete_split and supported and set(after)<set(before) and ('faculty_id' not in proposed or 'missing_faculty_id' in before or 'room_id' in proposed)
                         audit={**audit,'status':'accepted' if accepted else 'rejected','accepted':accepted,'patch':proposed if accepted else {},'model':'Qwen3-VL-4B-Instruct-Q4_K_M','input_hash':key,'issues_after':after}
                         conn.execute('INSERT INTO raw.ai_repairs(input_hash,report) VALUES (%s,%s::jsonb) ON CONFLICT DO NOTHING',(key,json.dumps(audit)))
                     except (OSError,ValueError,KeyError,IndexError,TypeError):

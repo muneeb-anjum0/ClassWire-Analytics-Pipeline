@@ -1,0 +1,85 @@
+1. SYNTHETIC INPUT {"row_id": "row-0001", "payload": {"cells": {"course_code": "SYN 101", "course_name": "Fictional Course 01", "section_code": "SYN-01A", "faculty_id": "FAC-003", "room_id": "ROOM-001", "delivery_mode": "in_person", "start_time": "08:00", "end_time": "09:00"}}}
+2. INGEST {"run_id": "5015cf2d-ae2f-47db-aba6-ccaffdf52472", "batch_id": "batch-6f5c82ea1d05c5a3", "replayed": false, "new_bulletins": 12, "reused_bulletins": 0, "new_rows": 48}
+3. RAW POSTGRESQL RECORD {"cells": {"room_id": "ROOM-001", "end_time": "09:00", "faculty_id": "FAC-003", "start_time": "08:00", "course_code": "SYN 101", "course_name": "Fictional Course 01", "section_code": "SYN-01A", "delivery_mode": "in_person"}}
+4. DBT transforms raw -> staging -> current revisions -> marts
+10:06:45  Running with dbt=1.11.17
+10:06:45  Registered adapter: postgres=1.11.0
+10:06:46  Found 12 models, 20 data tests, 6 sources, 481 macros
+10:06:46  
+10:06:46  Concurrency: 1 threads (target='local')
+10:06:46  
+10:06:46  1 of 32 START sql view model marts.mart_pipeline_status ........................ [RUN]
+10:06:46  1 of 32 OK created sql view model marts.mart_pipeline_status ................... [CREATE VIEW in 0.07s]
+10:06:46  2 of 32 START sql table model staging.stg_timetable_rows ....................... [RUN]
+10:06:46  2 of 32 OK created sql table model staging.stg_timetable_rows .................. [SELECT 48 in 0.06s]
+10:06:46  3 of 32 START test valid_campus_hours .......................................... [RUN]
+10:06:47  3 of 32 PASS valid_campus_hours ................................................ [PASS in 0.03s]
+10:06:47  4 of 32 START test not_null_stg_timetable_rows_bulletin_id ..................... [RUN]
+10:06:47  4 of 32 PASS not_null_stg_timetable_rows_bulletin_id ........................... [PASS in 0.02s]
+10:06:47  5 of 32 START test not_null_stg_timetable_rows_row_id .......................... [RUN]
+10:06:47  5 of 32 PASS not_null_stg_timetable_rows_row_id ................................ [PASS in 0.01s]
+10:06:47  6 of 32 START test relationships_stg_timetable_rows_bulletin_id__bulletin_id__source_raw_bulletins_  [RUN]
+10:06:47  6 of 32 PASS relationships_stg_timetable_rows_bulletin_id__bulletin_id__source_raw_bulletins_  [PASS in 0.01s]
+10:06:47  7 of 32 START sql table model staging.stg_row_issues ........................... [RUN]
+10:06:47  7 of 32 OK created sql table model staging.stg_row_issues ...................... [SELECT 5 in 0.03s]
+10:06:47  8 of 32 START sql table model staging.stg_bulletin_quality ..................... [RUN]
+10:06:47  8 of 32 OK created sql table model staging.stg_bulletin_quality ................ [SELECT 12 in 0.03s]
+10:06:47  9 of 32 START test not_null_stg_bulletin_quality_bulletin_id ................... [RUN]
+10:06:47  9 of 32 PASS not_null_stg_bulletin_quality_bulletin_id ......................... [PASS in 0.01s]
+10:06:47  10 of 32 START test unique_stg_bulletin_quality_bulletin_id .................... [RUN]
+10:06:47  10 of 32 PASS unique_stg_bulletin_quality_bulletin_id .......................... [PASS in 0.01s]
+10:06:47  11 of 32 START sql table model intermediate.int_current_bulletins .............. [RUN]
+10:06:47  11 of 32 OK created sql table model intermediate.int_current_bulletins ......... [SELECT 7 in 0.03s]
+10:06:47  12 of 32 START test not_null_int_current_bulletins_bulletin_id ................. [RUN]
+10:06:47  12 of 32 PASS not_null_int_current_bulletins_bulletin_id ....................... [PASS in 0.01s]
+10:06:47  13 of 32 START test one_current_bulletin_per_day ............................... [RUN]
+10:06:47  13 of 32 PASS one_current_bulletin_per_day ..................................... [PASS in 0.01s]
+10:06:47  14 of 32 START test unique_int_current_bulletins_bulletin_id ................... [RUN]
+10:06:47  14 of 32 PASS unique_int_current_bulletins_bulletin_id ......................... [PASS in 0.02s]
+10:06:47  15 of 32 START sql table model intermediate.int_current_classes ................ [RUN]
+10:06:47  15 of 32 OK created sql table model intermediate.int_current_classes ........... [SELECT 27 in 0.03s]
+10:06:47  16 of 32 START sql table model marts.mart_quality_issues ....................... [RUN]
+10:06:47  16 of 32 OK created sql table model marts.mart_quality_issues .................. [SELECT 5 in 0.03s]
+10:06:47  17 of 32 START sql table model marts.fct_class_occurrences ..................... [RUN]
+10:06:47  17 of 32 OK created sql table model marts.fct_class_occurrences ................ [SELECT 27 in 0.03s]
+10:06:47  18 of 32 START sql table model marts.mart_quality_summary ...................... [RUN]
+10:06:47  18 of 32 OK created sql table model marts.mart_quality_summary ................. [SELECT 4 in 0.03s]
+10:06:47  19 of 32 START test accepted_values_fct_class_occurrences_delivery_mode__in_person__online  [RUN]
+10:06:47  19 of 32 PASS accepted_values_fct_class_occurrences_delivery_mode__in_person__online  [PASS in 0.01s]
+10:06:47  20 of 32 START test fct_unique_class_identity .................................. [RUN]
+10:06:47  20 of 32 PASS fct_unique_class_identity ........................................ [PASS in 0.01s]
+10:06:47  21 of 32 START test fct_valid_times ............................................ [RUN]
+10:06:47  21 of 32 PASS fct_valid_times .................................................. [PASS in 0.01s]
+10:06:47  22 of 32 START test not_null_fct_class_occurrences_bulletin_id ................. [RUN]
+10:06:47  22 of 32 PASS not_null_fct_class_occurrences_bulletin_id ....................... [PASS in 0.01s]
+10:06:47  23 of 32 START test not_null_fct_class_occurrences_course_code_normalized ...... [RUN]
+10:06:47  23 of 32 PASS not_null_fct_class_occurrences_course_code_normalized ............ [PASS in 0.01s]
+10:06:47  24 of 32 START test not_null_fct_class_occurrences_delivery_mode ............... [RUN]
+10:06:47  24 of 32 PASS not_null_fct_class_occurrences_delivery_mode ..................... [PASS in 0.01s]
+10:06:47  25 of 32 START test not_null_fct_class_occurrences_faculty_id .................. [RUN]
+10:06:47  25 of 32 PASS not_null_fct_class_occurrences_faculty_id ........................ [PASS in 0.01s]
+10:06:47  26 of 32 START test not_null_fct_class_occurrences_room_id ..................... [RUN]
+10:06:47  26 of 32 PASS not_null_fct_class_occurrences_room_id ........................... [PASS in 0.01s]
+10:06:47  27 of 32 START test not_null_fct_class_occurrences_row_id ...................... [RUN]
+10:06:47  27 of 32 PASS not_null_fct_class_occurrences_row_id ............................ [PASS in 0.01s]
+10:06:47  28 of 32 START test not_null_fct_class_occurrences_section_code_normalized ..... [RUN]
+10:06:47  28 of 32 PASS not_null_fct_class_occurrences_section_code_normalized ........... [PASS in 0.01s]
+10:06:47  29 of 32 START sql table model marts.mart_classes_by_course_day ................ [RUN]
+10:06:47  29 of 32 OK created sql table model marts.mart_classes_by_course_day ........... [SELECT 27 in 0.03s]
+10:06:47  30 of 32 START sql table model marts.mart_faculty_conflicts .................... [RUN]
+10:06:47  30 of 32 OK created sql table model marts.mart_faculty_conflicts ............... [SELECT 0 in 0.03s]
+10:06:47  31 of 32 START sql table model marts.mart_room_utilization ..................... [RUN]
+10:06:47  31 of 32 OK created sql table model marts.mart_room_utilization ................ [SELECT 20 in 0.03s]
+10:06:47  32 of 32 START test room_utilization_within_bounds ............................. [RUN]
+10:06:47  32 of 32 PASS room_utilization_within_bounds ................................... [PASS in 0.01s]
+10:06:47  
+10:06:47  Finished running 11 table models, 20 data tests, 1 view model in 0 hours 0 minutes and 0.86 seconds (0.86s).
+10:06:47  
+10:06:47  Completed successfully
+10:06:47  
+10:06:47  Done. PASS=32 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=32
+5. QUALITY FINDINGS [('duplicate_class', 2), ('invalid_time', 1), ('missing_course_code', 1), ('parse_error', 1)]
+6. PUBLISHED MEETINGS 27
+7. REPLAY {"run_id": "26338905-cd32-4e2a-b072-225c956c7d43", "batch_id": "batch-6f5c82ea1d05c5a3", "replayed": true, "new_bulletins": 0, "reused_bulletins": 0, "new_rows": 0}
+8. REVISIONS [(datetime.date(2026, 12, 7), 1), (datetime.date(2026, 12, 7), 2), (datetime.date(2026, 12, 7), 3), (datetime.date(2026, 12, 7), 4), (datetime.date(2026, 12, 7), 5), (datetime.date(2026, 12, 7), 6), (datetime.date(2026, 12, 8), 1), (datetime.date(2026, 12, 9), 1), (datetime.date(2026, 12, 10), 1), (datetime.date(2026, 12, 11), 1), (datetime.date(2026, 12, 12), 1), (datetime.date(2026, 12, 13), 1)]
+Dashboard ready at http://localhost:8502

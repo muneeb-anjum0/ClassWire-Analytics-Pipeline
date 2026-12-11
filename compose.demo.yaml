@@ -1,0 +1,46 @@
+name: classwire-demo
+x-environment: &environment
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: '5432'
+  POSTGRES_DB: classwire_demo
+  POSTGRES_USER: classwire
+  POSTGRES_PASSWORD: demo_local_only
+  CLASSWIRE_DEMO: '1'
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: classwire_demo
+      POSTGRES_USER: classwire
+      POSTGRES_PASSWORD: demo_local_only
+    volumes:
+      - demo_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U classwire -d classwire_demo']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  pipeline:
+    image: classwire-reviewer
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    environment: *environment
+    command: ['python', '-m', 'classwire_analytics.demo']
+    depends_on:
+      postgres:
+        condition: service_healthy
+  dashboard:
+    image: classwire-reviewer
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    environment: *environment
+    command: ['streamlit', 'run', 'dashboard/app.py', '--server.address=0.0.0.0', '--server.headless=true', '--browser.gatherUsageStats=false']
+    ports:
+      - '127.0.0.1:8502:8501'
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+volumes:
+  demo_data:

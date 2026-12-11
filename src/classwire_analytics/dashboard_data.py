@@ -51,13 +51,15 @@ def load_snapshot() -> dict:
     with psycopg.connect(**connection_options(), row_factory=dict_row) as conn:
         with conn.cursor() as cursor:
             cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            cursor.execute("SELECT * FROM raw.source_sync_status ORDER BY source_id")
+            source_sync = cursor.fetchall()
             cursor.execute("SELECT pg_try_advisory_xact_lock_shared(%s) AS acquired", (LOCK_KEY,))
             if not cursor.fetchone()["acquired"]:
-                return {"status": {"data_status": "busy"}, "tables": {}, "truncated": []}
+                return {"status": {"data_status": "busy"}, "tables": {}, "truncated": [], "source_sync": source_sync}
             cursor.execute("SELECT * FROM marts.mart_pipeline_status")
             status = cursor.fetchone()
             if status is None or status["data_status"] != "fresh":
-                return {"status": status or {"data_status": "unknown"}, "tables": {}, "truncated": []}
+                return {"status": status or {"data_status": "unknown"}, "tables": {}, "truncated": [], "source_sync": source_sync}
             tables, truncated = {}, []
             for name, query in QUERIES.items():
                 cursor.execute(query, (ROW_LIMIT + 1,))
@@ -65,4 +67,4 @@ def load_snapshot() -> dict:
                 if len(rows) > ROW_LIMIT:
                     truncated.append(name)
                 tables[name] = rows[:ROW_LIMIT]
-            return {"status": status, "tables": tables, "truncated": truncated}
+            return {"status": status, "tables": tables, "truncated": truncated, "source_sync": source_sync}

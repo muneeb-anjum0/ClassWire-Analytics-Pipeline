@@ -45,6 +45,8 @@ def test_merged_room_and_teacher_require_supported_joint_patch(monkeypatch):
     result=payload(repair(batch(row,evidence),'local',Database()))
     assert result['cells']['faculty_id']=='Sana Mukhtar'
     assert result['cells']['room_id']=='Meeting Room Amin Block'
+    patch={'room_id':'Meeting Room Amin Block'}
+    assert not payload(repair(batch(row,evidence),'local',Database()))['ai_review']['accepted']
     patch={'faculty_id':'Sana Mukhtar'}
     assert not payload(repair(batch(row,evidence),'local',Database()))['ai_review']['accepted']
 

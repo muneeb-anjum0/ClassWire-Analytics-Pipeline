@@ -4,6 +4,21 @@ A university timetable data pipeline built around [ClassWire](https://github.com
 
 **Python · PostgreSQL · SQL · dbt Core · Streamlit · Airflow · Docker Compose · GitHub Actions**
 
+## Run the synthetic demo
+
+Requires Docker Engine and Docker Compose v2. No Python installation, ClassWire credentials, GPU, or model download is required. AI is optional and excluded from this demo.
+
+```bash
+git clone https://github.com/muneeb-anjum0/ClassWire-Analytics-Pipeline.git
+cd ClassWire-Analytics-Pipeline
+docker compose -f compose.demo.yaml up --build -d
+docker compose -f compose.demo.yaml logs -f pipeline
+```
+
+Open **[localhost:8502](http://localhost:8502)** after the pipeline exits successfully. The first image build can take several minutes. The stack uses a separate database volume and leaves the real-data stack alone.
+
+Stop with `docker compose -f compose.demo.yaml down`. Add `--volumes` to delete only the demo database. Follow the [two-minute walkthrough](docs/demo.md) or inspect the [AI evaluation](evaluation/README.md).
+
 ## Pipeline
 
 ```mermaid
@@ -56,7 +71,7 @@ flowchart TD
 
 The stack runs locally in Docker. The real-data worker reads the selected ClassWire database snapshot; Gmail fetching belongs to ClassWire. Airflow orchestrates the synthetic workflow. Local inference uses Qwen3 VL 4B through llama.cpp with CPU and GPU support.
 
-Teaching dates follow a receipt-date/weekday policy. Monitoring is basic, availability depends on the host, and large-scale performance and model accuracy have not been benchmarked. Missing source information remains unresolved.
+Teaching dates follow a receipt-date/weekday policy. The dashboard reports source-sync failures and the last successful check separately from warehouse build status. Availability depends on the host. Large-scale performance is unbenchmarked; the small [AI evaluation](evaluation/README.md) found no accuracy advantage over the rule-only baseline. Missing source information remains unresolved.
 
 ## Documentation
 
