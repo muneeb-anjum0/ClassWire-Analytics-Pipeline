@@ -1,5 +1,6 @@
 """Explore validated timetable meetings and review rejected records."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+import os
 from time import monotonic
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -51,7 +52,7 @@ st.markdown("<style>"+Path(__file__).with_name("style.css").read_text()+"</style
 st.markdown('<div class="mast">ClassWire &nbsp; / &nbsp; Campus analytics</div>', unsafe_allow_html=True)
 title, action = st.columns([3, 1], vertical_alignment="center")
 title.title("Timetable explorer")
-if action.button("Refresh from ClassWire", width="stretch", type="primary", help="Read the latest saved timetable from the ClassWire database."):
+if action.button("Refresh from ClassWire", disabled=os.getenv("CLASSWIRE_DEMO") == "1", width="stretch", type="primary", help="Read the latest saved timetable from the ClassWire database."):
     try:
         with st.spinner("Checking the saved ClassWire timetable…"):
             with urlopen(Request("http://classwire-sync:8090/refresh", method="POST"), timeout=180) as response:
@@ -77,6 +78,19 @@ except (psycopg.Error, ValueError, OSError):
     st.error("Analytics data is unavailable.")
     st.stop()
 status = snapshot["status"]
+for sync in snapshot.get("source_sync", []):
+    age = (datetime.now(timezone.utc) - sync["last_attempt_at"]).total_seconds()
+    detail = f"Last successful source sync · {stamp(sync.get('last_success_at'))} | ClassWire last checked Gmail · {stamp(sync.get('source_checked_at'))}"
+    if sync["status"] == "failed":
+        st.warning(f"Source sync failed ({sync.get('error_code')}). Showing the last published data. {detail}")
+    elif age > 180:
+        st.warning(f"Source sync has not checked in for over 3 minutes. {detail}")
+    elif sync["status"] == "running":
+        st.info(f"Source sync is running. {detail}")
+    else:
+        st.caption(f"Source sync healthy · {detail}")
+if os.getenv("CLASSWIRE_DEMO") == "1":
+    st.caption("Synthetic demonstration · No ClassWire credentials or model required")
 if status.get("data_status") != "fresh":
     st.warning("Analytics are temporarily unavailable. A build can leave tables partially updated. Reload after it finishes.")
     st.stop()

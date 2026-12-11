@@ -75,3 +75,7 @@ flowchart LR
 ```
 
 The sync advisory lock serializes refreshes. The original input and repaired rows travel together in the bulletin. Source equality skips inference and ingestion. Decision caching uses a versioned policy and input hash. Model failures preserve source values and permit retries. Model decisions and unresolved quality findings remain inspectable. The existing transformation lock and recorded build status prevent the dashboard from reading a partial build.
+
+## Source-sync observability
+
+The worker records each attempt in raw.source_sync_status before reading Firestore. Success records the completion time and the source snapshot’s Gmail-check time. Failure records only the exception type and increments the consecutive-failure count; a later success clears the error. The dashboard displays these records independently of the warehouse build guard. An overdue heartbeat warns after three minutes. A successful warehouse build therefore does not imply that the source is current. Synthetic-only runs have no source-sync record.
